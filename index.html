@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#242644" />
+    <meta
+      name="description"
+      content="A third-person ski game. Ski from Roundhouse Lodge to the village in a mountain resort inspired by Whistler, BC."
+    />
+    <meta name="author" content="shahdad" />
+    <meta property="og:title" content="Alps by shahdad" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://shahdad.ca/alps/" />
+    <meta property="og:image" content="https://shahdad.ca/alps/cover.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="A skier at Roundhouse Lodge overlooking the mountains at sunset."
+    />
+    <meta
+      property="og:description"
+      content="Carve through the last light of the day, from Roundhouse Lodge to the village below. Play in your browser."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="./mark.svg" />
+    <link rel="preload" href="./range.webp" as="image" crossorigin="anonymous" />
+    <title>Alps</title>
+  </head>
+  <body data-screen="loading">
+    <canvas aria-label="Alps, a third-person skiing game" tabindex="-1"></canvas>
+    <div id="lens" aria-hidden="true"></div>
+    <main>
+      <section id="loading">
+        <div class="mark">
+          <img src="./alps.svg" alt="Alps" width="148" /><span class="byline">by shahdad</span>
+        </div>
+        <div id="loadLine"></div>
+        <p role="alert" id="error"></p>
+      </section>
+      <section id="title" aria-label="Start">
+        <h1 class="mark"><img src="./alps.svg" alt="Alps" /><span class="byline">by shahdad</span></h1>
+        <div class="start">
+          <div class="choose"><strong id="name">Inspired by Whistler, BC</strong></div>
+          <button class="primary" id="ski">
+            Start ski <svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>
+          </button>
+        </div>
+      </section>
+      <section id="hud" aria-label="Descent">
+        <div class="speed"><b id="kms">0</b><span>km/h</span><small id="gateTally"></small></div>
+        <div class="descent">
+          <button
+            class="progress"
+            id="trailMap"
+            aria-controls="board"
+            aria-description="From Roundhouse to the village"
+            aria-label="Open trail map"
+            aria-keyshortcuts="T"
+          >
+            <span class="track"><i></i></span
+            ><span class="fold"
+              ><svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+              >
+                <path d="M2 5 9 2.5l6 3 7-2v15L15 21l-6-3-7 2zM9 2.5V18m6-12.5V21" /></svg
+            ></span>
+          </button>
+          <span class="destination" role="img" aria-label="Village at the finish">
+            <svg viewBox="0 0 48 32" aria-hidden="true">
+              <g fill="#202948" stroke="#fff9ef" stroke-width="1.4" stroke-linejoin="round">
+                <path
+                  d="M1 28 5 21H2L6 15H4L8 7L12 15H10L14 21H11L15 28ZM34 28L39 19H36L40 12H38L42 4L46 12H44L47 19H44L47 28Z"
+                />
+                <path d="M7 29V20H5L14 11L23 20H21V29ZM27 29V20H25L34 11L43 20H41V29Z" />
+                <path d="M15 30V16H12L24 3L29 8V5H32V11L36 16H33V30Z" />
+                <path fill="none" d="M4 30Q22 27 44 30M16 17 24 9 32 17" />
+              </g>
+              <path fill="#ffbc60" d="M9 21h3v4H9zm27 0h3v4h-3zM18 19h3v4h-3zm9 0h3v4h-3zM22 22h4v6h-4z" />
+              <circle cx="24" cy="15.5" r="1.7" fill="#ffe2a5" />
+            </svg>
+          </span>
+        </div>
+      </section>
+      <section id="place">
+        <button id="split" aria-label="Open run results"></button>
+        <button id="boots" title="Change gear (E)" hidden>Take off skis</button>
+        <button id="endDay">Finish day</button>
+        <div id="choices">
+          <button id="leftStop"></button>
+          <button id="action" class="primary"></button>
+          <button id="sip" hidden>Sip cocoa</button>
+          <button id="photo" hidden title="Save a photo (K)">Save photo</button>
+          <button id="rightStop"></button>
+        </div>
+        <button id="returnMap">Trail map</button>
+        <div id="shade"></div>
+      </section>
+      <section id="overlay">
+        <div class="sheet">
+          <section id="paused">
+            <h2>Paused</h2>
+            <button class="primary" id="resume">Resume</button>
+            <button id="recover" title="Backspace">Return to trail</button>
+            <button id="restart">Restart run</button>
+            <button id="pauseMap">Trail map</button>
+            <button id="change">Back to Roundhouse</button>
+            <button id="pauseEnd">Finish day</button>
+          </section>
+          <section id="done">
+            <p id="finished"></p>
+            <h2>Day complete</h2>
+            <dl>
+              <div>
+                <dt>Runs</dt>
+                <dd id="duration"></dd>
+              </div>
+              <div>
+                <dt>Top speed</dt>
+                <dd id="top"></dd>
+              </div>
+              <div>
+                <dt>Vertical</dt>
+                <dd id="drop"></dd>
+              </div>
+            </dl>
+            <small id="record"></small>
+            <button class="primary" id="again">New day</button>
+            <button id="back">View tracks</button>
+          </section>
+          <section id="board">
+            <div id="paper"></div>
+            <div id="log">
+              <p id="where">Whistler Mountain</p>
+              <h2>Trail map</h2>
+              <p id="daySum"></p>
+              <div id="history"></div>
+              <button id="closeMap" class="primary">Back</button>
+              <button id="lap">Ski again</button><button id="endMap">Finish day</button>
+            </div>
+          </section>
+          <section id="help">
+            <h2>Controls</h2>
+            <dl class="keyboard">
+              <div>
+                <dt>Carve</dt>
+                <dd>← → <i>or</i> A D</dd>
+              </div>
+              <div>
+                <dt>Tuck</dt>
+                <dd>↑ <i>or</i> W</dd>
+              </div>
+              <div>
+                <dt>Brake</dt>
+                <dd>↓ <i>or</i> S</dd>
+              </div>
+              <div>
+                <dt>Jump</dt>
+                <dd>Space</dd>
+              </div>
+              <div>
+                <dt>Plaza</dt>
+                <dd>↑ push · Enter use</dd>
+              </div>
+              <div>
+                <dt>Look around</dt>
+                <dd>Hold &amp; drag mouse</dd>
+              </div>
+              <div>
+                <dt>Camera distance</dt>
+                <dd>Scroll <i>or</i> C</dd>
+              </div>
+              <div>
+                <dt>Skis on / off</dt>
+                <dd>E in the village</dd>
+              </div>
+              <div>
+                <dt>Walk</dt>
+                <dd>W A S D · Drag to turn view</dd>
+              </div>
+              <div>
+                <dt>Walk faster</dt>
+                <dd>Shift <i>or</i> W twice</dd>
+              </div>
+              <div>
+                <dt>Trail map</dt>
+                <dd>T</dd>
+              </div>
+              <div>
+                <dt>Hide display</dt>
+                <dd>H</dd>
+              </div>
+              <div>
+                <dt>Pause</dt>
+                <dd>Esc</dd>
+              </div>
+            </dl>
+            <dl class="touch">
+              <div>
+                <dt>Carve</dt>
+                <dd>Drag left or right</dd>
+              </div>
+              <div>
+                <dt>Tuck</dt>
+                <dd>Drag up</dd>
+              </div>
+              <div>
+                <dt>Brake</dt>
+                <dd>Drag down</dd>
+              </div>
+              <div>
+                <dt>Jump</dt>
+                <dd>Tap</dd>
+              </div>
+              <div>
+                <dt>Plaza</dt>
+                <dd>Drag to move</dd>
+              </div>
+              <div>
+                <dt>Look around</dt>
+                <dd>Drag a second finger</dd>
+              </div>
+              <div>
+                <dt>Trail map</dt>
+                <dd>Tap the map icon</dd>
+              </div>
+            </dl>
+            <label
+              >Look sensitivity
+              <input id="sensitivity" type="range" min="40" max="160" value="100" step="5"
+            /></label>
+            <button id="closeHelp" class="primary">Back</button>
+          </section>
+          <section id="soundMenu">
+            <h2>Sound</h2>
+            <label
+              >Mountain <input aria-label="Mountain volume" id="fx" type="range" min="0" max="100"
+            /></label>
+            <label
+              >Music <input aria-label="Music volume" id="music" type="range" min="0" max="100"
+            /></label>
+            <button id="mute">Mute all</button>
+            <button id="closeSound" class="primary">Back</button>
+          </section>
+        </div>
+      </section>
+      <nav aria-label="Game options">
+        <button id="controls" class="icon" aria-label="Controls" title="Controls">
+          <svg viewBox="0 0 24 24">
+            <rect x="2" y="5" width="20" height="14" rx="2" />
+            <path
+              d="M5.5 9h.01m3.25 0h.01m3.25 0h.01m3.25 0h.01m3.25 0h.01M5.5 12h.01m3.25 0h.01m3.25 0h.01m3.25 0h.01m3.25 0h.01M8 15.3h8"
+            />
+          </svg>
+        </button>
+        <button id="sound" class="icon" aria-label="Sound" title="Sound (M to mute)">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 9h3l5-4v14l-5-4H4z" />
+            <path id="waves" d="M15.5 8.5a5.3 5.3 0 010 7M18.5 5.5a9.4 9.4 0 010 13" />
+            <path id="silent" d="M16 10l5 5m-5 0 5-5" />
+          </svg>
+        </button>
+        <button id="fullscreen" class="icon" aria-label="Fullscreen" title="Fullscreen (F)">
+          <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" /></svg>
+        </button>
+        <button id="pause" class="icon" aria-label="Pause" title="Pause (Esc)">
+          <svg viewBox="0 0 24 24"><path stroke-width="3" d="M8 5v14m8-14v14" /></svg>
+        </button>
+      </nav>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

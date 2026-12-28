@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.checks/
+.DS_Store
+production/
+Alps.html
+Alps-web.zip
+CHECKS.md
+showcase/*
+!showcase/Icefall-Gates.jpg
+!showcase/Inside-the-Shed.jpg
+!showcase/Flight.jpg
+!showcase/Skiers-Plaza.jpg
+!showcase/Fireside.jpg
+!showcase/Trail-button.jpg
+!showcase/On-the-map.jpg

@@ -1,0 +1,34 @@
+{
+  "name": "alps",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build && node tools/offline.mjs",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "tsx --test tests/*.test.ts",
+    "check:browser": "node tests/play.mjs",
+    "check:village": "node tests/village.mjs",
+    "check:plaza": "node tests/plaza.mjs",
+    "check:trees": "node tests/approach.mjs",
+    "check:webkit": "node tests/webkit.mjs",
+    "bake": "sh tools/bake.sh",
+    "format": "prettier --write src tests index.html tools/*.mjs tools/*.cjs vite.config.ts",
+    "benchmark": "node tests/benchmark.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^6.0.1",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.188.0",
+    "esbuild": "^0.28.2",
+    "playwright-core": "1.66.1",
+    "prettier": "^3.10.3",
+    "sharp": "^0.35.6",
+    "tsx": "^4.20.6",
+    "typescript": "~5.9.3",
+    "vite": "7.3.8"
+  }
+}
