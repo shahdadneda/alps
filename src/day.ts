@@ -1,10 +1,10 @@
 import { type Control, Skier, step } from './skier'
-import { Whistler, end, gates, dock } from './whistler'
+import { Whistler, end, gates, dock, mid, cableX } from './whistler'
 import { walkTo, walkHeight, pastRings, monument, seats, snowman, type Seat } from './stroll'
 import { clamp, damp, mix, smooth } from './maths'
-import { downhill, uphill } from './lift'
+import { downhill, fromMidstation, uphill } from './lift'
 
-export type Phase = 'title' | 'run' | 'arrival' | 'plaza' | 'cafe' | 'ride' | 'summit' | 'done'
+export type Phase = 'title' | 'run' | 'station' | 'arrival' | 'plaza' | 'cafe' | 'ride' | 'summit' | 'done'
 export type Stop = 'cafe' | 'board' | 'lift'
 export const stops = { cafe: [-17, end + 74], board: [0, end + 71.3], lift: [24, end + 73] } as const
 export type Track = [number, number][]
@@ -28,6 +28,11 @@ export const idleInput = { turn: 0, tuck: 0, brake: 0, jump: false }
 export class Day {
   readonly mountain = new Whistler()
   player = new Skier(this.mountain)
+  // Stage the skier at the lift without touching a live turn or jump.
+  private readonly waiting = new Skier(this.mountain)
+  get subject() {
+    return this.phase === 'station' ? this.waiting : this.player
+  }
   phase: Phase = 'title'
   trip = uphill
   laps: Lap[] = []
@@ -177,6 +182,33 @@ export class Day {
     this.destination = undefined
     this.enter(title ? 'title' : 'summit')
   }
+  get nearMidstation() {
+    const { s, x } = this.player
+    return this.phase === 'run' && s >= mid.s - 144 && s <= mid.s + 18 && Math.abs(x - cableX(mid.s)) < 87
+  }
+  stopAtMidstation() {
+    if (!this.nearMidstation) return
+    const p = this.waiting
+    p.x = cableX(mid.s) - 12
+    p.s = mid.s - 17.2
+    p.y = this.mountain.height(p.x, p.s)
+    p.heading = 0.86
+    const dx = 0.5 * Math.sin(p.heading)
+    const ds = 0.5 * Math.cos(p.heading)
+    p.pitch = Math.atan(this.mountain.height(p.x + dx, p.s + ds) - this.mountain.height(p.x - dx, p.s - ds))
+    p.cross = Math.atan(this.mountain.height(p.x + ds, p.s - dx) - this.mountain.height(p.x - ds, p.s + dx))
+    this.enter('station')
+  }
+  keepSkiing() {
+    if (this.phase !== 'station') return
+    this.phase = 'run'
+    this.clock = this.player.elapsed
+  }
+  rideFromMidstation(to: keyof typeof fromMidstation) {
+    if (this.phase !== 'station') return
+    this.trip = fromMidstation[to]
+    this.enter('ride')
+  }
   rideToVillage() {
     if (this.phase !== 'title') return
     this.ready()
@@ -185,10 +217,12 @@ export class Day {
   }
   completeRide() {
     if (this.phase !== 'ride') return
-    if (this.trip === uphill) {
-      this.ready()
-      return
-    }
+    if (this.trip.lane === -1) this.ready()
+    else this.goToVillage()
+  }
+  goToVillage() {
+    // Clear only the active descent. Completed runs remain on the board.
+    this.ready()
     // Step off clear of the queue and face the square. This is a visit
     // on foot, so there is no finish crossing, lap, elapsed time or track.
     const p = this.player
@@ -199,7 +233,6 @@ export class Day {
     p.pitch = 0
     p.walking = true
     this.automatic = false
-    this.trip = uphill
     this.enter('plaza')
   }
   start() {

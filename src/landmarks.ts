@@ -1,10 +1,23 @@
 import * as T from 'three'
 import { type Point, Shape, shade } from './shape'
-import { cableX, aspens, bridge, gates, gallery, guns, huts, lake, lips, type Whistler } from './whistler'
+import {
+  cableX,
+  aspens,
+  mid,
+  bridge,
+  gates,
+  gallery,
+  guns,
+  huts,
+  lake,
+  lips,
+  type Whistler,
+} from './whistler'
 import { mix, random } from './maths'
 import { lights, chaletRoof, lantern, wood, cedar, timber, steel, pane, glow, snow } from './lodge'
 import { sign, moss } from './signs'
 import type { Light } from './light'
+import { midstation } from './midstation'
 
 const red = 0xe13c20,
   canary = 0xffb020,
@@ -601,6 +614,7 @@ export class Landmarks extends T.Group {
     }
     add(bridge, 590, (a) => crossing(a, m))
     add(578, 420, (a) => waterfall(a, m))
+    add(mid.s, 410, midstation)
     add(1868, 340, (a) => snowShed(a, m))
     add(lake.s, 470, (a) => tarn(a, m))
     for (const site of huts)

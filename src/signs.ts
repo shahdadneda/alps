@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { cableX, end, gates, lips, type Whistler } from './whistler'
+import { cableX, end, gates, lips, mid, type Whistler } from './whistler'
 import type { Day, Lap } from './day'
 import { random, smooth } from './maths'
 export const navy = '#132f42',
@@ -231,28 +231,42 @@ export class Cartography {
     text('Expressway', 336, Y(1450), 35, 'right')
     text('Fir Glade', 620, Y(1930), 38, 'left', '#1a6087')
     text('Lower Olympic', 387, Y(2560), 36, 'right')
-    // The car matches the red cabins on the dotted lift line.
-    g.save()
-    g.translate(609, Y(2865) - 14)
-    g.beginPath()
-    g.moveTo(-23, -20)
-    g.lineTo(23, -29)
-    g.moveTo(0, -24)
-    g.lineTo(0, -12)
-    g.strokeStyle = navy
-    g.lineWidth = 5
-    g.stroke()
-    g.beginPath()
-    g.roundRect(-19, -13, 38, 33, 7)
-    g.fillStyle = red
-    g.fill()
-    g.strokeStyle = '#fffdf4'
-    g.lineWidth = 3
-    g.stroke()
-    g.fillStyle = navy
-    g.fillRect(-15, -7, 13, 16)
-    g.fillRect(2, -7, 13, 16)
-    g.restore()
+    // Keep station icons just off the run so the live marker stays legible.
+    function cabin(x: number, y: number) {
+      g.save()
+      g.translate(x, y)
+      g.beginPath()
+      g.moveTo(-23, -20)
+      g.lineTo(23, -29)
+      g.moveTo(0, -24)
+      g.lineTo(0, -12)
+      g.strokeStyle = navy
+      g.lineWidth = 5
+      g.stroke()
+      g.beginPath()
+      g.roundRect(-19, -13, 38, 33, 7)
+      g.fillStyle = red
+      g.fill()
+      g.strokeStyle = '#fffdf4'
+      g.lineWidth = 3
+      g.stroke()
+      g.fillStyle = navy
+      g.fillRect(-15, -7, 13, 16)
+      g.fillRect(2, -7, 13, 16)
+      g.restore()
+    }
+    const stop = Y(mid.s)
+    line(
+      [
+        [cableX(mid.s), mid.s],
+        [38, mid.s],
+      ],
+      navy,
+      5,
+    )
+    cabin(609, stop)
+    text('Midstation', 642, stop + 11, 36, 'left', red)
+    cabin(609, Y(2865) - 14)
     text('Village Gondola', 642, Y(2865), 34)
     text('Skier’s Plaza', X(0), Y(end) + 83, 41, 'center')
     text('675 m', 950, 1190, 31, 'right')

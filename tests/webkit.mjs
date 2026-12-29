@@ -41,8 +41,13 @@ try {
         ]),
       )
       assert.equal(await p.locator('#light').count(), 0)
+      // The title phase starts before WebKit makes its crossfade visible.
+      await p.waitForFunction(
+        () =>
+          getComputedStyle(document.getElementById('title')).opacity === '1' &&
+          getComputedStyle(document.getElementById('loading')).visibility === 'hidden',
+      )
       assert.equal(await p.innerText('h1 .byline'), 'by shahdad')
-      await p.waitForTimeout(680)
       await p.screenshot({ path: dir + '/' + which + '.jpg', quality: 93, scale: 'css' })
       assert.equal(await p.evaluate(() => localStorage.getItem('alps.mute')), '1')
       await p.keyboard.press('Space')

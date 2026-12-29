@@ -5,8 +5,8 @@ import { Day, idleInput } from '../src/day'
 import { PoseBatch } from '../src/pose-batch'
 import { Rider } from '../src/rider'
 import { cabin } from '../src/cabin'
-import { downhill, uphill } from '../src/lift'
-import { lips, cableX, summitBoard, dock, lineTop } from '../src/whistler'
+import { downhill, fromMidstation, uphill } from '../src/lift'
+import { lips, cableX, summitBoard, dock, lineTop, mid } from '../src/whistler'
 import { skiSpeed, snowTime } from '../src/speed'
 import { clamp } from '../src/maths'
 
@@ -100,8 +100,8 @@ test('the resort speed display is monotonic, consistent in a tuck and bounded', 
   for (let v = 0; v < 55; v += 0.03) assert(skiSpeed(v) <= skiSpeed(v + 0.03) && skiSpeed(v) <= 100)
 })
 
-test('both rides stay on the cable, travel in their lane and only cut at the two fades', () => {
-  for (const trip of [uphill, downhill]) {
+test('all rides stay on the cable, travel in their lane and only cut at fades', () => {
+  for (const trip of [uphill, downhill, ...Object.values(fromMidstation)]) {
     const cuts = []
     let previous = trip.position(0)
     for (let i = 1; i <= trip.duration * 120; i++) {
@@ -112,7 +112,14 @@ test('both rides stay on the cable, travel in their lane and only cut at the two
       if (distance > 9 / 120) cuts.push(i / 120)
       previous = s
     }
-    assert.deepEqual(cuts, [trip.crossing, trip.approach])
+    assert.deepEqual(cuts, trip.fromMidstation ? [trip.approach] : [trip.crossing, trip.approach])
+    if (trip.fromMidstation) {
+      const full = trip.lane === 1 ? downhill : uphill
+      assert(Math.abs(trip.position(0) - mid.s) < mid.halfLength)
+      assert.equal(trip.position(0), trip.position(1))
+      assert(trip.duration < full.duration)
+      assert(Math.abs(trip.position(trip.duration) - full.position(full.duration)) < 1e-6)
+    }
   }
   assert(downhill.position(0) < 0)
   assert.equal(downhill.position(downhill.duration), uphill.position(0))

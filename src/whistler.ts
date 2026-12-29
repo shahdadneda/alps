@@ -7,9 +7,22 @@ export const dock = end + 82
 export const lineTop = -10
 export const summitBoard = { x: 6.47, s: 12.5, width: 3.76 } as const
 export const cableX = (s: number) => 14 + (13.2904 * (s - lineTop)) / (dock - lineTop)
+// An open, two-way terminal on the outside of the turn above Fir Glade.
+export const mid = { s: 1664, level: -582, halfLength: 8, cableHeight: 5.85 } as const
 export const fork = 1730
 export const signS = 1793
-export const returnViews = [0, 32, 1684, 1720, end - 70, end, dock - 3, dock + 29] as const
+export const returnViews = [
+  0,
+  32,
+  mid.s - 35,
+  mid.s,
+  1684,
+  1720,
+  end - 70,
+  end,
+  dock - 3,
+  dock + 29,
+] as const
 const route: Route = {
   name: 'Whistler Mountain',
   altitude: 1850,
@@ -267,6 +280,11 @@ export class Whistler extends Mountain {
     }
     // Small level benches carved into the uphill side. The apron extends
     // under the veranda, snowcat tracks and work area behind each hut.
+    if (abs(s - mid.s) < 29 && x > 4 && x < 45) {
+      // Blend into the shoulder only. Both skiing lines keep their grades.
+      const bench = smooth(29, 10, abs(s - mid.s)) * smooth(4, 11, x) * smooth(45, 32, x)
+      y = mix(y, mid.level, bench * smooth(13.5, 21, x - this.centre))
+    }
     if (s > 914 && s < 984 && x < -36) {
       const flat = smooth(24, 11, abs(x + 60)) * smooth(33, 13, abs(s - 951))
       y = mix(y, profile(951) + 1.63, flat)
@@ -322,6 +340,12 @@ export class Whistler extends Mountain {
     const { x: boardX, s: boardS, width } = summitBoard
     const span = width / 7
     for (let i = -3; i <= 3; i++) this.place('pier', boardX + i * span, boardS, 1, 0, span / 2)
+    // The outside walls and stair mouths are solid. Keep the open slope clear.
+    for (const side of [-1, 1])
+      for (let j = -2; j <= 2; j++) {
+        this.place('pier', cableX(mid.s) + side * 7.35, mid.s + j * 3.1, 1, 0, 1.9)
+        this.place('pier', cableX(mid.s) + j * 3.1, mid.s + side * 5.84, 1, 0, 2.24)
+      }
     for (const s of gallery)
       for (const k of [-1, 1]) this.place('pier', this.line(s) + this.branch(s) + k * 13.4, s, 1, 0, 0.68)
     for (const { x, s, scale, angle } of huts) this.place('hut', x, s, scale, angle, 5.3 * scale)
@@ -422,22 +446,31 @@ export class Whistler extends Mountain {
           0.009,
           0.97,
         )
+        const terminal = s > mid.s - 38 && s < mid.s + 49 && x > -2 && x < 44
         if (rng() > tree) {
           if (d > 34 && d < 146 && rng() < 0.028 + 0.028 * high && s < 3090) {
             const size = 0.55 + (3.15 + 3.04 * high) * rng() ** 2
-            this.place('rock', x, s, size, rng() * 6, size * 0.88)
+            const spin = rng() * 6
+            if (!terminal) this.place('rock', x, s, size, spin, size * 0.88)
           }
           continue
         }
         const grove = smooth(-0.61, 0.65, noise(x * 0.014, s * 0.016))
         const mature = rng() > 0.19 - forest * 0.064
+        // Young trees below the terminal leave sightlines to the fork from both cars.
+        const newGrowth =
+          s > mid.s && s < 1820 && x > -25 && x < 38
+            ? smooth(mid.s, 1700, s) * smooth(1820, 1765, s) * smooth(-25, -5, x) * smooth(38, 19, x)
+            : 0
         const size =
           (mature ? 5 + 6.9 * grove + rng() * 9.6 : 1.64 + rng() * 3.3) *
           (1 + forest * 0.36 - 0.48 * high) *
-          (0.91 + 0.12 * sin(s * 0.035))
+          (0.91 + 0.12 * sin(s * 0.035)) *
+          (1 - 0.53 * newGrowth)
         // Leave the approaches to the two huts open. Consume the same
         // seed for each candidate so this clearing stays local.
         const spin = rng() * 6
+        if (terminal) continue
         if (s > 2484 && s < 2545 && x > 28 + (s - 2484) * 0.32 && x < 77) continue
         if (s > 895 && s < 956 && x < -10 - (s - 895) * 0.38 && x > -62) continue
         this.place('fir', x, s, size, spin, 0.22 + 0.023 * size)

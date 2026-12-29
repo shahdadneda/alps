@@ -312,8 +312,129 @@ body:not([data-screen='run']) #pause {
 body.muted #silent {
   display: block;
 }
+body[data-screen='station'] nav #pause {
+  display: inline-flex;
+}
+body[data-screen='station'] nav button:not(#pause),
 body[data-screen='run'] nav button:not(#pause) {
   display: none;
+}
+#midStop,
+#station {
+  display: none;
+  position: fixed;
+  left: 50%;
+  translate: -50% 0;
+  color: #fffaf0;
+}
+body[data-screen='run']:not(.clean) #midStop {
+  display: inline-flex;
+  bottom: max(env(safe-area-inset-bottom), 6vh, 24px);
+  animation: arrive 0.26s;
+}
+#midStop {
+  padding: 0 14px;
+  gap: 9px;
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -0.028em;
+  white-space: nowrap;
+  background: #17213bf0;
+  border-radius: 6px;
+}
+#midStop svg {
+  color: #ffcc89;
+}
+#midStop kbd {
+  font: inherit;
+  font-size: 12px;
+  border-radius: 4px;
+  border: 1px solid #fff9;
+  padding: 3px 5px;
+}
+@media (pointer: coarse) {
+  #midStop kbd {
+    display: none;
+  }
+}
+@media (max-width: 510px) {
+  body[data-screen='run']:not(.clean) #midStop {
+    bottom: max(13vh, 87px);
+  }
+}
+body[data-screen='station'] #station {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  bottom: max(4%, env(safe-area-inset-bottom));
+  width: 100%;
+  animation: arrive 0.3s;
+}
+body[data-screen='station'] #lens {
+  background: linear-gradient(transparent 64%, #16182d96);
+}
+#station div {
+  display: flex;
+  gap: 12px;
+}
+#station .primary {
+  gap: 8px;
+  min-width: clamp(132px, 25vw, 162px);
+  padding: 0 19px;
+}
+#station .primary svg {
+  width: 21px;
+  stroke-width: 1.8;
+}
+#toSummit {
+  color: var(--ink);
+}
+#toSummit:before {
+  background: #fffaf1;
+}
+#keepSkiing {
+  margin-top: 6px;
+  font-size: 15px;
+  text-shadow: 0 1px 4px #0d1933;
+}
+@media (hover: hover) {
+  #keepSkiing:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  #toSummit:hover:before {
+    background: #eadfcf;
+  }
+  #midStop:hover {
+    background: #202f54;
+  }
+}
+@media (max-height: 440px) {
+  body[data-screen='paused'] .sheet {
+    padding: 6px 12px;
+  }
+  #paused h2 {
+    margin-bottom: 3px;
+    font-size: 30px;
+  }
+  #paused .primary {
+    margin: 2px auto 4px;
+    min-height: 40px;
+  }
+  #paused button {
+    min-height: 35px;
+  }
+  body[data-screen='station'] #station {
+    bottom: max(1%, env(safe-area-inset-bottom));
+  }
+  #station .primary {
+    min-height: 40px;
+    font-size: 15px;
+  }
+  #keepSkiing {
+    margin-top: 0;
+    min-height: 36px;
+  }
 }
 #hud {
   opacity: 0;

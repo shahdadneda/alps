@@ -49,9 +49,9 @@
             </button>
             <button id="rideDown">
               <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m1 2 22 4M8 5l8 1.45M12 6v3" />
                 <path
-                  d="M8 9h8c2.4 0 3.4 1.6 3.9 4l.6 3.1c.5 2.6-.9 4.9-3.6 4.9H7.1c-2.7 0-4.1-2.3-3.6-4.9l.6-3.1C4.6 10.6 5.6 9 8 9ZM4 16h16M12 9v7"
+                  id="cabinIcon"
+                  d="m1 2 22 4M8 5l8 1.45M12 6v3M8 9h8c2.4 0 3.4 1.6 3.9 4l.6 3.1c.5 2.6-.9 4.9-3.6 4.9H7.1c-2.7 0-4.1-2.3-3.6-4.9l.6-3.1C4.6 10.6 5.6 9 8 9ZM4 16h16M12 9v7"
                 />
               </svg>
               Gondola to village
@@ -101,6 +101,27 @@
           </span>
         </div>
       </section>
+      <button id="midStop" hidden title="Midstation (E)" aria-keyshortcuts="E">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cabinIcon" /></svg>
+        Stop at gondola <kbd>E</kbd>
+      </button>
+      <section id="station" aria-label="Midstation gondola">
+        <div>
+          <button class="primary" id="toSummit" aria-label="Ride up to summit">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M1.5 19 10 4l5.1 8.8L18 8l4.5 11zM6.4 10.5 9 12l2-2 2 1" />
+            </svg>
+            Summit
+          </button>
+          <button class="primary" id="toVillage" aria-label="Ride down to village">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m1 12 8-7 8 7M4 10v10h10V10m-7 10v-6h4v6m2-12 2.6-2.3L23 12m-3.1-2.4V20H14" />
+            </svg>
+            Village
+          </button>
+        </div>
+        <button id="keepSkiing">Keep skiing</button>
+      </section>
       <section id="place">
         <button id="split" aria-label="Open run results"></button>
         <button id="boots" title="Change gear (E)" hidden>Take off skis</button>
@@ -123,6 +144,7 @@
             <button id="recover" title="Backspace">Return to trail</button>
             <button id="restart">Restart run</button>
             <button id="pauseMap">Trail map</button>
+            <button id="pauseVillage">Go to village</button>
             <button id="change">Back to Roundhouse</button>
             <button id="pauseEnd">Finish day</button>
           </section>

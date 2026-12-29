@@ -2,7 +2,7 @@ import * as T from 'three'
 import { clamp, damp, mix, smooth } from './maths'
 import type { Day } from './day'
 import type { Gondola } from './gondola'
-import { cableX, dock, floor } from './whistler'
+import { cableX, dock, floor, mid } from './whistler'
 import type { Mountain } from './mountain'
 import { boomClearance } from './stroll'
 import { Orbit } from './orbit'
@@ -232,7 +232,7 @@ export class Chase {
     e.updateProjectionMatrix()
   }
   view(day: Day, lift: Gondola, dt: number, t: number) {
-    const { phase, player: p, clock } = day,
+    const { phase, subject: p, clock } = day,
       e = this.eye
     e.userData.subject = phase === 'ride' || phase === 'cafe' || phase === 'done' ? undefined : p
     const portrait = smooth(1.45, 0.53, e.aspect)
@@ -258,12 +258,37 @@ export class Chase {
       this.orbit.update(dt, 0, this.reduced ? 1.35 : 2.12)
       e.rotation.y -= this.orbit.yaw
       e.rotation.x = clamp(e.rotation.x - this.orbit.tilt, -1.12, 0.57)
+    } else if (phase === 'station') {
+      // A fixed view leaves the chase camera's bearing untouched for rejoining the run.
+      const x = p.x - 3.5 * portrait + 1.92 * smooth(1.52, 1.78, e.aspect)
+      const s = p.s - 6.95 - 4.6 * portrait
+      shot(
+        x,
+        day.mountain.height(x, s) + 2.32,
+        s,
+        cableX(mid.s) - 0.76 + 0.56 * portrait,
+        mid.level + 4.7 + 0.42 * portrait,
+        mid.s,
+        59 + 26 * portrait,
+      )
     } else if (phase === 'ride') {
       const { trip } = day
       const s = trip.position(clock),
         x = cableX(s) + trip.lane * 2.45,
         y = lift.at(s)
-      if (trip.lane === 1) {
+      if (trip.fromMidstation && clock < trip.approach) {
+        const away = smooth(0.9, trip.approach, clock)
+        const side = trip.lane
+        shot(
+          x + side * (5.45 + 2.65 * away + 1.15 * portrait),
+          y - 0.49 + 2.05 * away,
+          s + side * (8.75 + 2.07 * portrait - 4.5 * away),
+          x - side * (1.25 - 0.7 * portrait),
+          y - 1.78 - 1.6 * away,
+          s - side * 0.43,
+          57 + 15 * portrait,
+        )
+      } else if (trip.lane === 1) {
         if (clock < trip.crossing) {
           // Follow the doors out from under the roof at Roundhouse.
           const away = smooth(0.82, trip.crossing + 0.5, clock)
@@ -280,12 +305,12 @@ export class Chase {
           // Look down through the saddle toward the skiers on the fork.
           shot(
             x + 5.2,
-            y + 3.8,
-            s - 13.7 - portrait * 3,
-            x - 12.8 + 5.9 * portrait,
-            y - 12.3,
-            s + 16.3,
-            56 + 17 * portrait,
+            y + 5.45,
+            s - 14.8 - portrait * 2,
+            x - 16.8 + 8.5 * portrait,
+            y - 16.9,
+            s + 18.3,
+            53 + 20 * portrait,
           )
         } else {
           // The lit storefronts fill the view as the car slows at the platform.
@@ -312,15 +337,7 @@ export class Chase {
           58 + portrait * 9 - liftOff,
         )
       } else if (clock < trip.approach)
-        shot(
-          x - 1.4,
-          y + 3.75,
-          s - 11.6,
-          x - 18.6 + portrait * 11.8,
-          y - 23.8,
-          s + 23.4,
-          55 + portrait * 19,
-        )
+        shot(x + 3.65, y + 7.65, s - 15.4, x - 21 + portrait * 12.2, y - 20.5, s + 21.3, 53 + portrait * 20)
       else
         shot(x - 1.31, y + 0.48, s + 11.8 + portrait * 2.45, x + 0.18, y - 1.67, s - 3, 60 + portrait * 14)
     } else if (phase === 'done') {

@@ -164,7 +164,7 @@ test('ski traffic clears trees, lift towers, the finish and the rings', () => {
 
 test('moving lines give the waiting groups room for their skis', () => {
   const lookouts = new Lookouts(m, light)
-  assert.equal(lookouts.children.length, 23)
+  assert.equal(lookouts.children.length, 25)
   // Sample slightly ahead and behind, including diagonal approaches.
   for (let s = 0; s < 3300; s += 100) {
     lookouts.update(s, 0)

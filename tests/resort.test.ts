@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Day, idleInput, stops, type Stop } from '../src/day'
-import { end, floor } from '../src/whistler'
-import { downhill, uphill } from '../src/lift'
+import { end, floor, mid } from '../src/whistler'
+import { downhill, fromMidstation, uphill } from '../src/lift'
 import { step, type Control } from '../src/skier'
 import { clamp } from '../src/maths'
 
@@ -212,6 +212,107 @@ test('the village ride and its shortcuts lead to the same walk, return and first
   assert.equal(run(d, false, false, 1), 0)
   assert.equal(d.laps.length, 1)
   assert.equal(d.vertical, 1175)
+})
+
+test('the midstation is optional even at full tuck and preserves an interrupted jump', () => {
+  const d = new Day()
+  assert(Math.abs(mid.s / end - 0.5) < 0.02)
+  d.start()
+  d.stopAtMidstation()
+  d.rideFromMidstation('village')
+  assert.equal(d.phase, 'run')
+  run(d, false, true, 1, mid.s - 68)
+  assert(d.nearMidstation)
+  d.tick({ ...idleInput, jump: true, tuck: 1 })
+  const p = d.player
+  assert(!p.grounded)
+  const at = { ...p },
+    here = structuredClone(d.location)
+  d.stopAtMidstation()
+  assert.equal(d.phase, 'station')
+  assert(!d.nearMidstation)
+  assert.notEqual(d.subject, p)
+  assert.equal(d.subject.speed, 0)
+  advance(d, 9, { tuck: 1, turn: 1, brake: 1, jump: true })
+  d.keepSkiing()
+  assert.equal(d.phase, 'run')
+  assert.equal(d.subject, p)
+  assert.equal(d.clock, p.elapsed)
+  assert.deepEqual({ ...p }, at)
+  assert.deepEqual(d.location, here)
+  advance(d, 1)
+  assert(p.s > at.s && p.grounded && d.highestJump > 0)
+  run(d, true, true, 1, mid.s + 25)
+  d.stopAtMidstation()
+  assert.equal(d.phase, 'run')
+  assert.equal(d.laps.length, 0)
+})
+
+test('each half ride and its skip end at the correct station with only finished runs logged', () => {
+  const d = new Day()
+  run(d, false, true)
+  const completed = structuredClone(d.laps)
+  assert.equal(completed.length, 1)
+  for (const where of ['village', 'summit'] as const) {
+    for (const skip of [true, false]) {
+      run(d, false, true, 1, mid.s - 48)
+      assert(d.gateCount > 0)
+      d.stopAtMidstation()
+      d.rideFromMidstation(where)
+      const trip = fromMidstation[where]
+      assert.equal(d.phase, 'ride')
+      assert.equal(d.trip, trip)
+      advance(d, skip ? 1.5 : trip.duration)
+      if (skip) d.completeRide()
+      assert.equal(d.phase, where === 'village' ? 'plaza' : 'summit')
+      assert.equal(d.player.walking, where === 'village')
+      assert.equal(d.trip, uphill)
+      assert.equal(d.player.elapsed, 0)
+      assert.equal(d.gateCount, 0)
+      assert.deepEqual(d.laps, completed)
+      if (where === 'village') {
+        assert(d.canChange && !d.nearby)
+        advance(d, 1.6, { turn: 1, look: d.player.heading })
+        d.visit('lift')
+        assert.equal(d.phase, 'ride')
+        assert.equal(d.trip, uphill)
+        d.completeRide()
+        assert.equal(d.phase, 'summit')
+      }
+    }
+  }
+  run(d, true, true)
+  assert.equal(d.laps.length, 2)
+  assert.equal(d.last?.name, 'Fir Glade')
+})
+
+test('the pause shortcut clears only the current descent, including when on a lift', () => {
+  const d = new Day()
+  run(d, false, true, 1, 220)
+  d.goToVillage()
+  const first = d.player
+  assert(first.walking && d.canChange)
+  assert.equal(d.vertical, 0)
+  assert.equal(d.last, undefined)
+  run(d, false, true)
+  const saved = structuredClone(d.laps)
+  for (const source of ['run', 'station', 'ride']) {
+    run(d, false, true, 1, mid.s - 30)
+    if (source !== 'run') d.stopAtMidstation()
+    if (source === 'ride') d.rideFromMidstation('summit')
+    assert.equal(d.phase, source)
+    d.goToVillage()
+    advance(d, 0.6)
+    assert.equal(d.phase, 'plaza')
+    assert(d.player.walking && d.canChange)
+    assert.deepEqual([d.player.s, d.player.x, d.player.heading], [first.s, first.x, first.heading])
+    assert.equal(d.player.elapsed, 0)
+    assert.equal(d.player.speed, 0)
+    assert.equal(d.gateCount, 0)
+    assert.equal(d.trip, uphill)
+    assert.deepEqual(d.laps, saved)
+    assert.equal(d.vertical, saved[0].drop)
+  }
 })
 
 test('bumping the station corner cannot displace the skier farther than one step', () => {

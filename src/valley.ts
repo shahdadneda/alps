@@ -112,6 +112,7 @@ function trailSigns(l: Light, m: Whistler) {
   }
   pole(113, -18, 'Village   ↗', 'Whiskey Jack')
   pole(1185, 19, '←   Village', 'Expressway')
+  pole(1548, 16.65, 'Midstation', 'Gondola   115 m')
   pole(1680, 15.4, 'Village   ↑', 'Fir Glade   ↗')
   pole(signS, 15.1, '↖   Village', 'Fir Glade   ↗')
   pole(2270, -17, 'Village   ↗')
@@ -236,9 +237,9 @@ export class Valley extends T.Group {
     this.add(this.lamps)
   }
   update(day: Day, t: number, pixels: number, cam: T.PerspectiveCamera, lightSpace: T.Matrix4) {
-    const { phase, player: p } = day
+    const { phase, subject: p } = day
     const s = phase === 'ride' ? day.trip.position(day.clock) : phase === 'done' ? end + 73 : p.s
-    const around = s > end - 70 || phase === 'ride' || s < 32
+    const around = s > end - 70 || phase === 'ride' || phase === 'station' || s < 32
     this.places.focus(s)
     this.strip.move(s, around)
     cam.updateMatrixWorld()

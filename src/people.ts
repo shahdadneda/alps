@@ -4,7 +4,7 @@ import * as T from 'three'
 import type { Day } from './day'
 import type { Light } from './light'
 import type { Whistler } from './whistler'
-import { floor, dock } from './whistler'
+import { floor, dock, cableX, mid } from './whistler'
 import { Shape, color, type Tint } from './shape'
 import { clamp, mix, smooth } from './maths'
 import { monument } from './stroll'
@@ -218,6 +218,14 @@ export class Lookouts extends T.Group {
         })
         this.add(skier)
       }
+    }
+    // A pair of guests at the steps, clear of through skiers and the cable.
+    for (const side of [-1, 1]) {
+      const person = new Person(l, side < 0 ? 0x247683 : 0xffac3e, 0xffe4b1, true)
+      const x = cableX(mid.s) - 5.85 + side * 0.74
+      const s = mid.s - 12.25 + side * 0.65
+      this.groups.push({ s, person, x, y: m.height(x, s), angle: -side * 1.82 })
+      this.add(person)
     }
   }
   update(s: number, t: number) {

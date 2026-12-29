@@ -1,12 +1,23 @@
 import * as T from 'three'
 import { Shape, type Point } from './shape'
 import { mix, smooth, clamp } from './maths'
-import { type Whistler, cableX, dock, lineTop, floor } from './whistler'
+import { type Whistler, cableX, dock, lineTop, floor, mid } from './whistler'
 import type { Light } from './light'
 import type { Day } from './day'
+import { fromMidstation } from './lift'
 import { cabin, ridingCabin } from './cabin'
 const steel = 0x263947,
   white = 0xfbf7e6
+
+// The two supports beside Midstation descend to the terminal. Past
+// the fork the longer spans climb back above the canopy.
+function towerHeight(s: number) {
+  if (s === 1506) return 34
+  if (s === 1725) return 27
+  if (s === 194 || s === 385) return 38
+  if (s < 100) return 29
+  return s > 1500 && s < 2230 ? 56 : 22
+}
 
 export class Gondola extends T.Group {
   private spans: Point[] = []
@@ -19,29 +30,33 @@ export class Gondola extends T.Group {
   private pose = new T.Matrix4()
   constructor(m: Whistler, l: Light) {
     super()
-    const route = [lineTop, ...m.towers, dock]
-    this.spans = route.map((s, i) => [
-      s,
-      i === 0
-        ? 5.1
-        : s === dock
-          ? floor + 4.64
-          : m.height(cableX(s), s) +
-            (s < 100 ? 29 : s === 194 || s === 385 ? 38 : s > 1500 && s < 2230 ? 56 : 22),
-      0,
-    ])
+    // The two sheave banks hold each cable level through the open station.
+    const atMid = (s: number) => Math.abs(s - mid.s) === mid.halfLength
+    const anchor = (s: number) => atMid(s) || s === lineTop || s === dock
+    const route = [lineTop, ...m.towers, mid.s - mid.halfLength, mid.s + mid.halfLength, dock].sort(
+      (a, b) => a - b,
+    )
+    this.spans = route.map((s) => {
+      if (atMid(s)) return [s, mid.level + mid.cableHeight, 0]
+      if (s === lineTop) return [s, 5.1, 0]
+      if (s === dock) return [s, floor + 4.64, 0]
+      return [s, m.height(cableX(s), s) + towerHeight(s), 0]
+    })
     // Lift the endpoints of spans over convex rolls, preserving station platforms.
     for (let j = 1; j < this.spans.length; j++) {
       const a = this.spans[j - 1],
         b = this.spans[j]
       const span = b[0] - a[0]
+      if (atMid(a[0]) && atMid(b[0])) continue
       a[2] = Math.min(6, span * 0.019)
       for (let s = a[0] + 4; s < b[0]; s += 6) {
         const deficit =
-          m.height(cableX(s), s) + Math.min(8, 4 + Math.min(dock - s, s - lineTop) * 0.083) - this.at(s)
+          m.height(cableX(s), s) +
+          Math.min(8, 4 + Math.min(dock - s, s - lineTop, Math.abs(s - mid.s) - mid.halfLength) * 0.083) -
+          this.at(s)
         if (deficit > 0) {
-          if (j !== 1) a[1] += deficit
-          if (j !== route.length - 1) b[1] += deficit
+          if (!anchor(a[0])) a[1] += deficit
+          if (!anchor(b[0])) b[1] += deficit
         }
       }
     }
@@ -60,7 +75,7 @@ export class Gondola extends T.Group {
           prev = p
         }
       }
-      if (s !== dock) {
+      if (!anchor(s)) {
         const base = m.height(x, s)
         sh.tube([x, base - 0.6, -s], [x, y - 0.18, -s], 0.62, 0.36, 0x465962, 10)
         sh.tube([x, base - 0.37, -s], [x, base + 2.34, -s], 0.797, 0.771, 0xf6a829)
@@ -126,8 +141,8 @@ export class Gondola extends T.Group {
       const down = trip.lane === 1
       this.occupied.rotation.set(0, down ? Math.PI : 0, Math.sin(time * 2.08) * 0.017)
       // The pair comes up and over the lip, then settles in the basket.
-      const loading = down ? 0 : 1 - smooth(0.02, 0.65, t),
-        drop = down ? 0 : 1 - smooth(0.36, 0.94, t)
+      const loading = down || trip.fromMidstation ? 0 : 1 - smooth(0.02, 0.65, t),
+        drop = down || trip.fromMidstation ? 0 : 1 - smooth(0.36, 0.94, t)
       this.skis.position.set(-1.53 - 0.94 * loading, -2.41 + 0.71 * drop, 0.54 - 0.8 * loading)
       this.skis.rotation.z = 0.044 + 0.39 * loading
       const doorTime = down ? Math.min(t, trip.duration - t) : t
@@ -139,11 +154,16 @@ export class Gondola extends T.Group {
     }
     const span = dock - lineTop,
       count = 51
+    // Both platforms have a car at the doors while the player chooses.
+    // The fleet leaves with the occupied car, keeping the two lanes in sync.
+    const boarding = day.phase === 'station' || (ride && trip.fromMidstation && t < trip.approach)
+    const lead = boarding ? fromMidstation.village.position(ride ? t : 0) - mid.s : 0
     for (const fleet of this.cars) fleet.count = 0
     for (const k of [-1, 1]) {
       for (let i = 0; i < count; i++) {
-        const z =
-          lineTop + ((time * 5.64 * k + span * 100 + (i * span) / count + (k === 1 ? 26 : 51)) % span)
+        const z = boarding
+          ? mid.s + k * lead + ((i - Math.floor(count / 2)) * span) / count
+          : lineTop + ((time * 5.64 * k + span * 100 + (i * span) / count + (k === 1 ? 26 : 51)) % span)
         if (Math.abs(z - focus) > 750 || (ride && k === trip.lane && Math.abs(z - focus) < 35)) continue
         const x = cableX(z) + k * 2.45,
           y = this.at(z)

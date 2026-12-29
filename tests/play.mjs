@@ -655,6 +655,96 @@ async function touch() {
   await screen(p, 'done')
   await p.close()
 }
+async function midstation(touch) {
+  const p = await make({
+    viewport: touch ? { width: 390, height: 844 } : { width: 1280, height: 780 },
+    isMobile: touch,
+    hasTouch: touch,
+    reducedMotion: touch ? 'reduce' : 'no-preference',
+  })
+  const press = (id) => (touch ? p.tap('#' + id) : p.click('#' + id))
+  const approach = async () => {
+    await screen(p, 'run')
+    assert(await p.isHidden('#midStop'))
+    await skiTo(p, 1570)
+    await p.locator('#midStop').waitFor()
+  }
+  const tag = touch ? 'touch-' : ''
+  await press('ski')
+  await approach()
+  await capture(p, tag + 'approach')
+  if (touch) await press('midStop')
+  else await p.keyboard.press('e')
+  await screen(p, 'station')
+  const state = () =>
+    p.evaluate(() => {
+      const g = window.alps.game,
+        r = g.player
+      return [r.x, r.s, r.heading, r.speed, r.elapsed, g.gateCount]
+    })
+  const stopped = await state()
+  await capture(p, tag + 'midstation')
+  await press('pause')
+  await press('pauseMap')
+  assert.match(await p.innerText('#daySum'), /4[6789]% down/)
+  await press('closeMap')
+  await press('resume')
+  await screen(p, 'station')
+  assert.deepEqual(await state(), stopped)
+  await press('keepSkiing')
+  await screen(p, 'run')
+  await p.waitForFunction((s) => window.alps.game.player.s > s, stopped[1])
+  if (touch) await press('midStop')
+  else await p.keyboard.press('Enter')
+  await screen(p, 'station')
+  await press('toSummit')
+  if (!touch) {
+    await screen(p, 'ride')
+    assert.equal(await p.evaluate(() => window.alps.game.trip.lane), -1)
+    await capture(p, 'midstation-up')
+    await p.keyboard.press('Escape')
+  }
+  await screen(p, 'summit')
+  assert.equal(await p.innerText('#action'), 'Start ski')
+  await press('action')
+  await approach()
+  await press('midStop')
+  await press('toVillage')
+  if (!touch) {
+    await screen(p, 'ride')
+    assert.equal(await p.evaluate(() => window.alps.game.trip.lane), 1)
+    await capture(p, 'midstation-down')
+  }
+  await p.locator('body[data-screen="plaza"]').waitFor({ state: 'attached', timeout: 18000 })
+  assert.equal(await p.innerText('#boots'), 'Put on skis')
+  assert.equal(await p.innerText('#endDay'), 'Back to start')
+  assert.equal(await p.evaluate(() => window.alps.game.laps.length), 0)
+  await press('endDay')
+  await press('ski')
+  await skiTo(p, 3300)
+  await p.waitForFunction(() => window.alps.game.laps.length === 1)
+  await p.keyboard.press('r')
+  await screen(p, 'run')
+  await skiTo(p, 740)
+  if (touch) await p.setViewportSize({ width: 568, height: 320 })
+  await press('pause')
+  await screen(p, 'paused')
+  await capture(p, tag + 'pause-village')
+  const rect = await p.locator('#pauseVillage').boundingBox()
+  assert(rect && rect.y >= 0 && rect.y + rect.height <= p.viewportSize().height)
+  await press('pauseVillage')
+  await screen(p, 'plaza')
+  assert.equal(await p.innerText('#boots'), 'Put on skis')
+  assert.equal(await p.innerText('#split'), 'Trail map')
+  await press('split')
+  await screen(p, 'board')
+  assert.equal(await p.locator('#history article').count(), 1)
+  await press('closeMap')
+  await press('endDay')
+  await screen(p, 'done')
+  assert.equal(await p.innerText('#duration'), '1')
+  await p.close()
+}
 async function offline() {
   const p = await make({}, pathToFileURL(resolve('Alps.html')).href)
   assert.equal(await p.innerText('#name'), 'Inspired by Whistler, BC')
@@ -672,6 +762,8 @@ try {
   await loading()
   await play()
   await touch()
+  await midstation(false)
+  await midstation(true)
   if (process.argv.includes('--offline')) await offline()
   assert.deepEqual(problems, [])
   console.log('Browser checks passed. Captures in ' + output)

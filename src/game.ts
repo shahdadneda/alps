@@ -108,14 +108,9 @@ export class Game extends Day {
     this.snow.reset()
     this.accumulator = 0
   }
-  override completeRide() {
-    const disembark = this.phase === 'ride'
-    super.completeRide()
-    if (disembark && this.phase === 'plaza') {
-      this.accumulator = 0
-      this.snow.reset()
-      this.chase.update(this.player, this.mountain, 0, this.time, false, true, true)
-    }
+  override goToVillage() {
+    super.goToVillage()
+    this.chase.update(this.player, this.mountain, 0, this.time, false, true, true)
   }
   override rejoin() {
     if (this.phase !== 'run') return
@@ -152,14 +147,14 @@ export class Game extends Day {
       this.snow.tracks.mark(this.player, this.mountain)
   }
   draw(dt: number) {
-    const { player: p, renderer, scene, mountain: m, chase, phase } = this
-    const idle = phase === 'title' || phase === 'summit'
+    const { subject: p, renderer, scene, mountain: m, chase, phase } = this
+    const idle = phase === 'title' || phase === 'summit' || phase === 'station'
     const elapsed = idle && chase.reduced ? 0 : dt
     this.time += elapsed
     chase.view(this, this.valley.cable, dt, this.time)
     const hidden = phase === 'ride' || phase === 'done' || phase === 'cafe'
     this.rider.visible = !hidden
-    this.snow.tracks.visible = phase !== 'ride'
+    this.snow.tracks.visible = phase !== 'ride' && phase !== 'station'
     if (!hidden) {
       this.rider.pose(p, m, this.time, idle)
       this.outfit.sync()
