@@ -72,6 +72,7 @@ button {
     transform 0.18s ease;
 }
 button:focus-visible,
+#home:focus-visible,
 input:focus-visible {
   outline: 3px solid #ffb035;
   outline-offset: 3px;
@@ -292,18 +293,35 @@ body[data-screen='title'] #title {
   filter: drop-shadow(0 1px 2px #141631);
 }
 @media (hover: hover) {
+  #home:hover,
   .startOptions button:hover {
     text-decoration: underline;
     text-underline-offset: 4px;
   }
 }
+#home,
 nav {
   display: flex;
   position: fixed;
   top: max(12px, env(safe-area-inset-top), calc(var(--space) - 9px));
-  right: max(env(safe-area-inset-right), calc(var(--space) - 9px));
   color: white;
   filter: drop-shadow(0 1px 4px #142947aa);
+}
+#home {
+  left: max(env(safe-area-inset-left), calc(var(--space) - 9px));
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 9px;
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+nav {
+  right: max(env(safe-area-inset-right), calc(var(--space) - 9px));
   gap: 4px;
   z-index: 2;
 }

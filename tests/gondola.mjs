@@ -52,6 +52,9 @@ try {
     await p.evaluate(() => document.fonts.ready)
     await p.waitForTimeout(620)
     await shot('title')
+    const home = p.getByRole('link', { name: 'Back to shahdad.ca' })
+    assert(await home.isVisible())
+    assert.equal(await home.getAttribute('href'), 'https://shahdad.ca/')
     assert.equal(await p.innerText('#rideDown'), 'Gondola to village')
     if (mobile) {
       await press('rideDown')
@@ -85,6 +88,7 @@ try {
       await shot('crossing')
     }
     await screen('plaza')
+    assert(await p.isHidden('#home'))
     assert.equal(await p.innerText('#boots'), 'Put on skis')
     assert.equal(await p.innerText('#split'), 'Trail map')
     assert.equal(await p.innerText('#endDay'), 'Back to start')

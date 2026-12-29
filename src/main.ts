@@ -456,7 +456,11 @@ function play(game: Game) {
       return
     }
     if (e.target instanceof HTMLInputElement) return
-    if ((k === 'Space' || k === 'Enter') && e.target instanceof HTMLButtonElement) return
+    if (
+      (k === 'Space' || k === 'Enter') &&
+      (e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement)
+    )
+      return
     if (page === 'board' && k === 'KeyT') {
       back()
       return
