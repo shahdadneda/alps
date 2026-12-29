@@ -90,11 +90,11 @@ try {
   }
   await screen('title')
   assert.equal(await page.locator('#light').count(), 0)
-  await snap('Roundhouse', 0, 0, 670)
+  await snap('Midstation', 0, 0, 670)
   await page.evaluate(() => {
     alps.game.advance = () => {}
   })
-  await key('Enter')
+  await page.click('#startSummit')
   await screen('run')
   await snap('Trail-button')
   await key('h')
@@ -249,6 +249,8 @@ try {
   await walkTo(16.2, 3372)
   await ticks(31)
   await key('Enter')
+  await screen('destinations')
+  await page.click('#liftSummit')
   await screen('ride')
   await ticks(43)
   await snap('At-the-platform')

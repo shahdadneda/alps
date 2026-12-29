@@ -5,8 +5,8 @@ import { Day, idleInput } from '../src/day'
 import { PoseBatch } from '../src/pose-batch'
 import { Rider } from '../src/rider'
 import { cabin } from '../src/cabin'
-import { downhill, fromMidstation, uphill } from '../src/lift'
-import { lips, cableX, summitBoard, dock, lineTop, mid } from '../src/whistler'
+import { downhill, fromMidstation, fromVillage, uphill } from '../src/lift'
+import { lips, cableX, lodgeBoard, dock, peakLift, mid } from '../src/whistler'
 import { skiSpeed, snowTime } from '../src/speed'
 import { clamp } from '../src/maths'
 
@@ -25,7 +25,7 @@ test('every marked takeoff gives a clean, measurable jump with a rolling start',
     m = d.mountain
   for (const [s, lateral] of lips)
     for (const speed of [21, 24, 27, 30, 33]) {
-      d.start()
+      d.start('roundhouse')
       const p = d.player,
         z = s - 17,
         x = m.line(z) + lateral
@@ -62,7 +62,7 @@ test('every marked takeoff gives a clean, measurable jump with a rolling start',
 
 test('rejoining midair earns no metres, the best real landing stays in the completed lap', () => {
   const d = new Day()
-  d.start()
+  d.start('roundhouse')
   const steer = (jump = false) => {
     const p = d.player
     const turn = clamp((Math.atan2(d.mountain.line(p.s + 21) - p.x, 21) - p.heading) * 4.6, -1, 1)
@@ -85,7 +85,7 @@ test('rejoining midair earns no metres, the best real landing stays in the compl
   assert(height > 0 && height < record)
   assert.equal(d.last?.highestJump, height)
   assert.equal(d.last?.longestJump, record)
-  d.start()
+  d.start('roundhouse')
   assert.equal(d.longestJump, 0)
   assert.equal(d.highestJump, 0)
   assert.equal(d.last?.highestJump, height)
@@ -101,20 +101,20 @@ test('the resort speed display is monotonic, consistent in a tuck and bounded', 
 })
 
 test('all rides stay on the cable, travel in their lane and only cut at fades', () => {
-  for (const trip of [uphill, downhill, ...Object.values(fromMidstation)]) {
+  for (const trip of [downhill, ...Object.values(fromVillage), ...Object.values(fromMidstation)]) {
     const cuts = []
     let previous = trip.position(0)
     for (let i = 1; i <= trip.duration * 120; i++) {
       const s = trip.position(i / 120)
-      assert(s >= lineTop && s <= dock)
+      assert(s >= peakLift && s <= dock)
       const distance = (s - previous) * trip.lane
       assert(distance >= 0)
       if (distance > 9 / 120) cuts.push(i / 120)
       previous = s
     }
-    assert.deepEqual(cuts, trip.fromMidstation ? [trip.approach] : [trip.crossing, trip.approach])
+    assert.deepEqual(cuts, [...new Set([trip.crossing, trip.approach])])
     if (trip.fromMidstation) {
-      const full = trip.lane === 1 ? downhill : uphill
+      const full = trip.lane === 1 ? downhill : fromVillage.summit
       assert(Math.abs(trip.position(0) - mid.s) < mid.halfLength)
       assert.equal(trip.position(0), trip.position(1))
       assert(trip.duration < full.duration)
@@ -126,7 +126,7 @@ test('all rides stay on the cable, travel in their lane and only cut at fades', 
   assert.equal(downhill.position(downhill.duration - 1), uphill.position(0))
 })
 
-test('cabins have continuous rounded shells, separate glazing and ample basket clearance at the summit sign', () => {
+test('cabins have continuous rounded shells, separate glazing and ample basket clearance at the Roundhouse sign', () => {
   const car = cabin(true),
     fleet = cabin()
   assert(car.glass && !fleet.glass)
@@ -141,7 +141,7 @@ test('cabins have continuous rounded shells, separate glazing and ample basket c
     geo.computeBoundingBox()
     bounds.union(geo.boundingBox!)
   }
-  const { x, s, width } = summitBoard
+  const { x, s, width } = lodgeBoard
   assert(bounds.min.x < -1.68 && bounds.max.x > 1.35)
   let closest = Infinity,
     samples = 0
@@ -157,11 +157,11 @@ test('cabins have continuous rounded shells, separate glazing and ample basket c
   assert(closest > 1.4, 'sign clearance ' + closest)
 })
 
-test('both sides of the summit board leave room to pass and the sign itself is solid', () => {
+test('both sides of the Roundhouse board leave room to pass and the sign itself is solid', () => {
   const d = new Day(),
-    { x, s, width } = summitBoard
+    { x, s, width } = lodgeBoard
   for (const delta of [-4, -1.66, -0.9, 0, 0.9, 1.66, 4]) {
-    d.start()
+    d.start('roundhouse')
     const p = d.player
     Object.assign(p, { x: x + delta, s: s - 2, speed: 12, y: d.mountain.height(x + delta, s - 2) })
     let struck = false

@@ -63,6 +63,8 @@ try {
       }
       assert.equal(await p.evaluate(() => document.activeElement.id), 'ski')
       await p.keyboard.press(next)
+      assert.equal(await p.evaluate(() => document.activeElement.id), 'startSummit')
+      await p.keyboard.press(next)
       assert.equal(await p.evaluate(() => document.activeElement.id), 'rideDown')
       await p.keyboard.press('Enter')
       await screen('ride')
@@ -100,39 +102,85 @@ try {
       await press('action')
     }
     await screen('plaza')
-    // Walk from the exit, then ride the opposite cable back to Roundhouse.
-    await p.keyboard.down('d')
-    await p.getByRole('button', { name: 'Ride gondola', exact: true }).waitFor()
-    await p.keyboard.up('d')
-    await press('action')
-    if (!mobile) {
-      await screen('ride')
-      await p.keyboard.press('Escape')
+    const rail = () => p.locator('.progress .railStop')
+    const checkStart = async (place) => {
+      await screen('run')
+      await p.waitForFunction(() => Number(document.getElementById('kms').textContent) >= 18)
+      assert(await rail().isVisible())
+      const [track, marker, progress] = await Promise.all(
+        ['.track', '.railStop', '.track i'].map((s) => p.locator('.progress ' + s).boundingBox()),
+      )
+      const fraction = (marker.y + 8 - track.y) / track.height
+      assert(Math.abs(fraction - (place === 'Summit' ? 0.553 : 0.504)) < 0.012)
+      const location = progress.height / track.height
+      assert(place === 'Midstation' ? location > 0.48 && location < 0.54 : location < 0.04)
+      assert(await p.isHidden('#midStop'))
+      await shot(place + '-start')
+      await press('trailMap')
+      await screen('board')
+      assert.match(await p.innerText('#history'), place === 'Midstation' ? /0 \/ 6 gates/ : /0 \/ 24 gates/)
+      assert.equal(
+        await p.innerText('#log h2'),
+        place === 'Midstation' ? 'Expressway' : place === 'Summit' ? 'Summit Ridge' : 'Whiskey Jack',
+      )
+      await press('closeMap')
+      await press('pause')
+      await screen('paused')
+      await press('pauseVillage')
+      await screen('plaza')
+      assert.equal(await p.innerText('#boots'), 'Put on skis')
+      assert.equal(await p.innerText('#split'), 'Trail map')
+      assert.equal(await p.innerText('#endDay'), 'Back to start')
     }
-    await screen('summit')
-    assert.equal(await p.innerText('#action'), 'Start ski')
-    await p.keyboard.down('w')
-    await screen('run')
-    await p.waitForFunction(() => Number(document.getElementById('kms').textContent) >= 23)
-    await p.keyboard.up('w')
-    await shot('tuck')
-    await p.keyboard.press('t')
-    await screen('board')
-    assert.match(await p.innerText('#history'), /0 \/ 24 gates/)
-    await press('closeMap')
-    await press('pause')
-    await screen('paused')
-    await shot('pause')
-    await press('pauseVillage')
-    await screen('plaza')
-    assert.equal(await p.innerText('#boots'), 'Put on skis')
-    assert.equal(await p.innerText('#split'), 'Trail map')
-    assert.equal(await p.innerText('#endDay'), 'Back to start')
+    for (const target of ['Midstation', 'Roundhouse', 'Summit']) {
+      // Walk from the exit, choose a platform and start at its actual elevation.
+      await p.keyboard.down('d')
+      await p.getByRole('button', { name: 'Ride gondola', exact: true }).waitFor()
+      await p.keyboard.up('d')
+      await press('action')
+      await screen('destinations')
+      if (target === 'Midstation') {
+        await shot('destinations')
+        if (mobile) await press('stayVillage')
+        else await p.keyboard.press('Escape')
+        await screen('plaza')
+        await press('action')
+        await screen('destinations')
+      }
+      if (!mobile && target === 'Roundhouse') {
+        await p.keyboard.press('ArrowRight')
+        assert.equal(await p.evaluate(() => document.activeElement.id), 'liftRoundhouse')
+        await p.keyboard.press('Enter')
+      } else await press('lift' + target)
+      if (!mobile) {
+        await screen('ride')
+        if (target === 'Roundhouse') await p.keyboard.press('Escape')
+        else {
+          await p.waitForTimeout(target === 'Midstation' ? 6890 : 12100)
+          await shot(target + '-arrival')
+        }
+      }
+      await screen(target.toLowerCase())
+      assert.equal(await p.innerText('#action'), 'Start ski')
+      await press('action')
+      await checkStart(target)
+    }
     await press('split')
     await screen('board')
     assert.equal(await p.locator('#history article').count(), 0)
+    await press('closeMap')
+    await press('endDay')
+    if (mobile) await press('ski')
+    else await p.keyboard.press('Space')
+    await checkStart('Midstation')
+    await press('endDay')
+    await press('startSummit')
+    await checkStart('Summit')
     assert.deepEqual(problems, [])
-    console.log(name, 'rode both ways, started a run and used Pause to return to the village on foot')
+    console.log(
+      name,
+      'all three gondola destinations, both title starts, tracker, map and village shortcut passed',
+    )
     await p.close()
   }
 } finally {

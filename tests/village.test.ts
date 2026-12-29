@@ -157,7 +157,7 @@ test('all 24 openings are skiable with short key presses or a continuous carve o
   for (const glade of [false, true])
     for (const taps of [true, false])
       for (const tuck of [0, 1]) {
-        d.start()
+        d.start('roundhouse')
         const p = d.player
         let j = 0,
           turn = 0
@@ -180,7 +180,7 @@ test('all 24 openings are skiable with short key presses or a continuous carve o
 })
 test('map positions use actual skis, including off the line, and recovery cannot collect skipped gates', () => {
   const d = new Day()
-  d.start()
+  d.start('roundhouse')
   const p = d.player
   p.s = 1729
   p.x = -61
@@ -193,7 +193,7 @@ test('map positions use actual skis, including off the line, and recovery cannot
   d.rejoin()
   assert.equal(d.location.s, p.s)
   assert.equal(d.gateCount, 0)
-  d.start()
+  d.start('roundhouse')
   assert.equal(d.passed.length, 0)
   assert.equal(d.location.progress, 0)
 })

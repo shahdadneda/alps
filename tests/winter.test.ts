@@ -4,7 +4,7 @@ import { Day, idleInput } from '../src/day'
 import { Skier, powderDepth, step } from '../src/skier'
 import { Whistler, dock } from '../src/whistler'
 import { clamp } from '../src/maths'
-import { lane, place, routes, retire } from '../src/locals'
+import { lane, place, routes, retire, trafficTime } from '../src/locals'
 import { pictureTime, Lookouts } from '../src/people'
 import * as T from 'three'
 import { Light } from '../src/light'
@@ -151,7 +151,7 @@ test('increased powder resistance costs speed without steering or disturbing air
 test('ski traffic clears trees, lift towers, the finish and the rings', () => {
   assert.equal(routes.length, 24)
   for (const [i, r] of routes.entries()) {
-    for (let s = r.start; s < 3369; s += 0.5) {
+    for (let s = place(r, trafficTime.summit); s < 3369; s += 0.5) {
       const x = lane(m, s, i)
       if (s > 3281 && s < 3303) assert(Math.abs(x) < 8.4)
       if (Math.abs(s - monument.s) < 2) assert(Math.abs(x - monument.x) > 5)
@@ -173,7 +173,7 @@ test('moving lines give the waiting groups room for their skis', () => {
       const { x, z } = person.position
       m.visit(x, -z, 2, (p, dx, ds) => assert(Math.hypot(dx, ds) > p.radius + 1.22))
       for (const [i, r] of routes.entries()) {
-        if (r.start > -z + 3) continue
+        if (place(r, trafficTime.summit) > -z + 3) continue
         for (let d = -3; d < 3; d += 0.1) {
           const clearance = Math.hypot(lane(m, -z + d, i) - x, d)
           assert(clearance > 2.18, `${i} at ${-z} gap ${clearance}`)
@@ -187,7 +187,7 @@ test('regulars stay separated all the way through the runout', () => {
   const positions = routes.map(() => ({ s: 0, x: 0 }))
   let min = Infinity
   const duration = Math.max(...routes.map((r) => (retire - r.start) / r.speed))
-  for (let t = 0; t < duration; t += 0.05) {
+  for (let t = trafficTime.summit; t < duration; t += 0.05) {
     for (const [i, r] of routes.entries()) {
       const a = positions[i]
       if (r.start + t * r.speed > retire) {
@@ -209,7 +209,7 @@ test('both lines encounter nearby traffic upright and tucked', () => {
   for (const tuck of [0, 1])
     for (const glade of [false, true]) {
       const day = new Day()
-      day.start()
+      day.start('roundhouse')
       const p = day.player
       const encountered = new Set<number>()
       let tick = 0
@@ -234,7 +234,7 @@ test('both lines encounter nearby traffic upright and tucked', () => {
       for (let i = 0; i < 360; i++) day.tick(idleInput)
       assert.equal(time, p.elapsed)
       assert(Math.abs(day.runoutTime - 3) < 0.0001)
-      day.start()
+      day.start('roundhouse')
       assert.equal(day.runoutTime, 0)
     }
 })
@@ -271,7 +271,7 @@ test('a glide from a wide finish reaches the board past the monument', () => {
   const d = new Day()
   for (const x of [-48, -29, -26, -23, -20, -17, -5, 0]) {
     for (const s of [3319, 3330, 3341, 3344, 3349, 3353]) {
-      d.start()
+      d.start('roundhouse')
       d.phase = 'plaza'
       d.player.x = x
       d.player.s = s

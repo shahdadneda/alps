@@ -1,14 +1,16 @@
 import { type Control, Skier, step } from './skier'
-import { Whistler, end, gates, dock, mid, cableX } from './whistler'
+import { Whistler, end, gates, dock, mid, cableX, starts, progressAt, type Start } from './whistler'
 import { walkTo, walkHeight, pastRings, monument, seats, snowman, type Seat } from './stroll'
 import { clamp, damp, mix, smooth } from './maths'
-import { downhill, fromMidstation, uphill } from './lift'
+import { downhill, fromMidstation, fromVillage, uphill } from './lift'
 
-export type Phase = 'title' | 'run' | 'station' | 'arrival' | 'plaza' | 'cafe' | 'ride' | 'summit' | 'done'
+export type Phase = 'title' | 'run' | 'station' | 'arrival' | 'plaza' | 'cafe' | 'ride' | Start | 'done'
 export type Stop = 'cafe' | 'board' | 'lift'
 export const stops = { cafe: [-17, end + 74], board: [0, end + 71.3], lift: [24, end + 73] } as const
 export type Track = [number, number][]
 export type Lap = {
+  origin: Start
+  firstGate: number
   key: string
   name: string
   seconds: number
@@ -34,6 +36,14 @@ export class Day {
     return this.phase === 'station' ? this.waiting : this.player
   }
   phase: Phase = 'title'
+  origin: Start = 'midstation'
+  firstGate = 0
+  get gateTotal() {
+    return gates.length - this.firstGate
+  }
+  get atStart() {
+    return this.phase === 'title' || this.phase === this.origin
+  }
   trip = uphill
   laps: Lap[] = []
   clock = 0
@@ -138,19 +148,23 @@ export class Day {
     const { s, x } = this.player,
       m = this.mountain
     const glade = m.branch(s) > 10 && x - m.line(s) > m.branch(s) * 0.5
-    const section = glade
-      ? 'Fir Glade'
-      : s < 1200
-        ? 'Whiskey Jack'
-        : s < 2476
-          ? 'Expressway'
-          : 'Lower Olympic'
+    const section =
+      s < 0
+        ? 'Summit Ridge'
+        : glade
+          ? 'Fir Glade'
+          : s < 1200
+            ? 'Whiskey Jack'
+            : s < 2476
+              ? 'Expressway'
+              : 'Lower Olympic'
     return {
       x,
       s,
       section,
       gates: this.passed,
-      progress: Math.round((100 * s) / end),
+      firstGate: this.firstGate,
+      progress: Math.round(100 * progressAt(s, this.origin)),
       elevation: m.route.altitude + m.height(x, s),
       track: [...this.track, [x, s]] as Track,
     }
@@ -165,12 +179,33 @@ export class Day {
     this.phase = phase
     this.clock = 0
   }
-  ready(title = false) {
+  private placeSkier(p: Skier, x: number, s: number, heading: number) {
+    const h = (dx: number, ds: number) => this.mountain.height(x + dx, s + ds)
+    p.x = x
+    p.s = s
+    p.heading = heading
+    p.y = h(0, 0)
+    const dx = 0.5 * Math.sin(heading),
+      ds = 0.5 * Math.cos(heading)
+    p.pitch = Math.atan(h(dx, ds) - h(-dx, -ds))
+    p.cross = Math.atan(h(ds, -dx) - h(-ds, dx))
+  }
+  constructor() {
+    this.setStart(this.origin)
+  }
+  private setStart(origin: Start) {
+    this.origin = origin
+    const { x, s, heading } = starts[origin]
+    this.placeSkier(this.player, x, s, heading)
+    this.firstGate = gates.filter((gate) => gate.s <= s).length
+    this.track = [[x, s]]
+  }
+  ready(title = false, origin: Start = 'midstation') {
     this.trip = uphill
     this.player = new Skier(this.mountain)
+    this.setStart(origin)
     this.rest = undefined
     this.runoutTime = 0
-    this.track = [[0, 0]]
     this.via = false
     this.passed = []
     this.lastFlag = this.lastLanding = -Infinity
@@ -180,23 +215,21 @@ export class Day {
     this.automatic = true
     this.cooldown = this.footX = this.footS = 0
     this.destination = undefined
-    this.enter(title ? 'title' : 'summit')
+    this.enter(title ? 'title' : origin)
   }
   get nearMidstation() {
     const { s, x } = this.player
-    return this.phase === 'run' && s >= mid.s - 144 && s <= mid.s + 18 && Math.abs(x - cableX(mid.s)) < 87
+    return (
+      this.phase === 'run' &&
+      this.origin !== 'midstation' &&
+      s >= mid.s - 144 &&
+      s <= mid.s + 18 &&
+      Math.abs(x - cableX(mid.s)) < 87
+    )
   }
   stopAtMidstation() {
     if (!this.nearMidstation) return
-    const p = this.waiting
-    p.x = cableX(mid.s) - 12
-    p.s = mid.s - 17.2
-    p.y = this.mountain.height(p.x, p.s)
-    p.heading = 0.86
-    const dx = 0.5 * Math.sin(p.heading)
-    const ds = 0.5 * Math.cos(p.heading)
-    p.pitch = Math.atan(this.mountain.height(p.x + dx, p.s + ds) - this.mountain.height(p.x - dx, p.s - ds))
-    p.cross = Math.atan(this.mountain.height(p.x + ds, p.s - dx) - this.mountain.height(p.x - ds, p.s + dx))
+    this.placeSkier(this.waiting, cableX(mid.s) - 12, mid.s - 17.2, 0.86)
     this.enter('station')
   }
   keepSkiing() {
@@ -211,18 +244,18 @@ export class Day {
   }
   rideToVillage() {
     if (this.phase !== 'title') return
-    this.ready()
-    this.trip = downhill
+    this.trip = this.origin === 'midstation' ? fromMidstation.village : downhill
     this.enter('ride')
   }
   completeRide() {
     if (this.phase !== 'ride') return
-    if (this.trip.lane === -1) this.ready()
-    else this.goToVillage()
+    const destination = this.trip.destination
+    if (destination === 'village') this.goToVillage()
+    else this.ready(false, destination)
   }
   goToVillage() {
     // Clear only the active descent. Completed runs remain on the board.
-    this.ready()
+    this.ready(false, this.origin)
     // Step off clear of the queue and face the square. This is a visit
     // on foot, so there is no finish crossing, lap, elapsed time or track.
     const p = this.player
@@ -235,8 +268,8 @@ export class Day {
     this.automatic = false
     this.enter('plaza')
   }
-  start() {
-    this.ready()
+  start(origin = this.origin) {
+    this.ready(false, origin)
     this.player.launch()
     this.enter('run')
   }
@@ -309,10 +342,11 @@ export class Day {
     this.automatic = false
     this.destination = stop
   }
-  visit(stop: Stop) {
+  visit(stop: Stop, destination: Start = 'roundhouse') {
     if (this.nearby !== stop || stop === 'board') return
     this.player.speed = 0
     this.sipStart = -Infinity
+    if (stop === 'lift') this.trip = fromVillage[destination]
     this.enter(stop === 'lift' ? 'ride' : 'cafe')
   }
   leaveCafe() {
@@ -368,8 +402,8 @@ export class Day {
     }
     // Measure at the gate plane, once, even if the next step is an airborne
     // crossing. Recovering to the trail cannot award a missed gate.
-    while (this.passed.length < gates.length && gates[this.passed.length].s <= p.s) {
-      const g = gates[this.passed.length]
+    while (this.passed.length < this.gateTotal && gates[this.firstGate + this.passed.length].s <= p.s) {
+      const g = gates[this.firstGate + this.passed.length]
       const at = mix(x, p.x, (g.s - s) / (p.s - s || 1))
       const pass = g.s > s && Math.abs(at - m.line(g.s) - g.offset) <= g.half
       this.passed.push(pass)
@@ -378,15 +412,21 @@ export class Day {
     const last = this.track[this.track.length - 1]
     if (p.s < end && p.s - last[1] >= 6) this.track.push([p.x, p.s])
     if (p.s > 1910 && p.s < 2050 && Math.abs(p.x - m.line(p.s) - m.branch(p.s)) < 15) this.via = true
-    if (p.s >= [1200, 2476, end][this.split.length]) this.split.push(p.elapsed)
+    if (p.s >= [1200, 2476, end][this.split.length + (this.origin === 'midstation' ? 1 : 0)])
+      this.split.push(p.elapsed)
     if (p.s < end) return
     this.track.push([p.x, end])
     this.laps.push({
-      key: 'whistler.v4.' + (this.via ? 'fir' : 'village'),
+      origin: this.origin,
+      firstGate: this.firstGate,
+      key:
+        'whistler.v4.' +
+        (this.origin === 'roundhouse' ? '' : this.origin + '.') +
+        (this.via ? 'fir' : 'village'),
       name: this.via ? 'Fir Glade' : 'Village Run',
       seconds: p.elapsed,
       top: p.top,
-      drop: Math.round(m.height(0, 0) - m.height(0, end)),
+      drop: Math.round(m.height(starts[this.origin].x, starts[this.origin].s) - m.height(0, end)),
       air: p.float,
       longestJump: this.longestJump,
       highestJump: this.highestJump,

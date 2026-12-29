@@ -97,7 +97,12 @@ async function check(phone) {
       const [r, g, b] = document
         .querySelector('#paper canvas')
         .getContext('2d')
-        .getImageData(491 + x * 2.73, 167 + (938 * s) / alps.game.mountain.route.length, 1, 1).data
+        .getImageData(
+          491 + x * 2.73,
+          146 + (959 * (s + 360)) / (alps.game.mountain.route.length + 360),
+          1,
+          1,
+        ).data
       return r > 220 && g < 90 && b < 60
     }),
   )

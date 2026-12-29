@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Day, idleInput, stops, type Stop } from '../src/day'
-import { end, floor, mid } from '../src/whistler'
-import { downhill, fromMidstation, uphill } from '../src/lift'
+import { end, floor, mid, starts, type Start } from '../src/whistler'
+import { fromMidstation, fromVillage, uphill } from '../src/lift'
 import { step, type Control } from '../src/skier'
 import { clamp } from '../src/maths'
 
-function run(d: Day, glade = false, guide = false, tuck = 0, until = end) {
-  d.start()
+function run(d: Day, glade = false, guide = false, tuck = 0, until = end, origin: Start = 'roundhouse') {
+  d.start(origin)
   const p = d.player,
     m = d.mountain
   let contacts = 0,
@@ -38,9 +38,88 @@ function to(d: Day, place: Stop) {
   assert.equal(d.player.speed, 0)
 }
 
+test('the first lap starts at Midstation, restarts there and never invites a redundant stop', () => {
+  const d = new Day()
+  assert.equal(d.phase, 'title')
+  for (let i = 0; i < 2; i++) {
+    d.start()
+    assert.equal(d.origin, 'midstation')
+    assert.equal(d.player.s, starts.midstation.s)
+    assert.equal(d.location.progress, 50)
+    assert.equal(d.firstGate, 18)
+    assert.equal(d.gateTotal, 6)
+    assert(!d.nearMidstation)
+    d.stopAtMidstation()
+    assert.equal(d.phase, 'run')
+    advance(d, 2)
+    assert(d.player.s > starts.midstation.s)
+  }
+  d.start('summit')
+  assert.equal(d.location.section, 'Summit Ridge')
+  assert.equal(d.location.progress, 0)
+  d.newDay()
+  assert.equal(d.origin, 'midstation')
+  assert.equal(d.phase, 'title')
+})
+
+test('the village gondola delivers a stationary skier at each selected start, even on skip', () => {
+  const d = new Day()
+  for (const origin of ['midstation', 'roundhouse', 'summit'] as const) {
+    for (const skip of [false, true]) {
+      d.goToVillage()
+      advance(d, 1.6, { turn: 1, look: d.player.heading })
+      d.visit('lift', origin)
+      const trip = fromVillage[origin]
+      assert.equal(d.trip, trip)
+      assert.equal(d.phase, 'ride')
+      advance(d, skip ? 1.5 : trip.duration)
+      if (skip) d.completeRide()
+      assert.equal(d.phase, origin)
+      assert.equal(d.origin, origin)
+      assert(d.atStart && !d.player.walking)
+      const { x, s, heading } = starts[origin]
+      advance(d, 2)
+      assert.deepEqual(
+        [d.player.x, d.player.s, d.player.heading, d.player.elapsed, d.player.speed],
+        [x, s, heading, 0, 0],
+      )
+      d.start()
+      advance(d, 3)
+      assert(d.player.s > s)
+      d.start()
+      assert.equal(d.player.s, s)
+      assert.equal(d.laps.length, 0)
+    }
+  }
+})
+
+test('both lines ski cleanly from the ridge and the halfway start with separate, accurate results', () => {
+  const d = new Day()
+  for (const origin of ['midstation', 'summit'] as const) {
+    const { s, x } = starts[origin]
+    for (const glade of [false, true])
+      for (const tuck of [0, 1])
+        for (const guide of [false, true]) {
+          const hits = run(d, glade, guide, tuck, end, origin)
+          assert.equal(hits, 0, JSON.stringify({ origin, glade, tuck, guide }))
+          const lap = d.last!
+          assert.equal(lap.origin, origin)
+          assert.equal(lap.key, 'whistler.v4.' + origin + '.' + (glade ? 'fir' : 'village'))
+          assert.deepEqual(lap.track[0], [x, s])
+          assert.equal(lap.track.at(-1)![1], end)
+          assert.equal(lap.gates.length, origin === 'midstation' ? 6 : 24)
+          assert.equal(lap.firstGate + lap.gates.length, 24)
+          assert.equal(lap.splits.length, origin === 'midstation' ? 2 : 3)
+          assert(Math.abs(lap.splits.reduce((a, b) => a + b) - lap.seconds) < 1e-6)
+          assert.equal(lap.drop, Math.round(d.mountain.height(x, s) - d.mountain.height(0, end)))
+          assert.equal(d.location.progress, 100)
+        }
+  }
+})
+
 test('a tuck gains speed from the push without changing the line or defeating the brakes', () => {
   const d = new Day()
-  d.start()
+  d.start('roundhouse')
   advance(d, 1)
   const launch = d.player.speed
   advance(d, 5)
@@ -154,7 +233,7 @@ test('full and skipped returns agree, retries keep the log, a new day starts cle
     advance(d, 0.1)
     if (i % 2 === 0) d.completeRide()
     else advance(d, d.trip.duration)
-    assert.equal(d.phase, 'summit')
+    assert.equal(d.phase, 'roundhouse')
     advance(d, 3, { turn: 1, jump: true, tuck: 1 })
     const p = d.player
     assert.deepEqual([p.s, p.x, p.elapsed, p.speed, p.heading, p.jumpBuffer], [0, 0, 0, 0, 0, 0])
@@ -175,7 +254,8 @@ test('full and skipped returns agree, retries keep the log, a new day starts cle
 
 test('the village ride and its shortcuts lead to the same walk, return and first timed descent', () => {
   const d = new Day()
-  for (const skip of [0, downhill.crossing + 1, downhill.approach + 1, downhill.duration]) {
+  const downhill = fromMidstation.village
+  for (const skip of [0, 1, downhill.approach + 1, downhill.duration]) {
     d.newDay()
     d.rideToVillage()
     assert.equal(d.phase, 'ride')
@@ -200,7 +280,7 @@ test('the village ride and its shortcuts lead to the same walk, return and first
     d.visit('lift')
     assert.equal(d.trip, uphill)
     advance(d, uphill.duration)
-    assert.equal(d.phase, 'summit')
+    assert.equal(d.phase, 'roundhouse')
     assert(!d.player.walking)
     assert.equal(d.player.s, 0)
     assert.equal(d.last, undefined)
@@ -277,7 +357,7 @@ test('each half ride and its skip end at the correct station with only finished 
         assert.equal(d.phase, 'ride')
         assert.equal(d.trip, uphill)
         d.completeRide()
-        assert.equal(d.phase, 'summit')
+        assert.equal(d.phase, 'roundhouse')
       }
     }
   }

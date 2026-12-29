@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Day } from './day'
-import { cableX, dock, floor } from './whistler'
+import { cableX, dock, floor, type Start } from './whistler'
 import { Light } from './light'
 import { step, type Control } from './skier'
 import { Valley } from './valley'
@@ -102,8 +102,8 @@ export class Game extends Day {
   get paper() {
     return this.valley.map.g.canvas
   }
-  override ready(title = false) {
-    super.ready(title)
+  override ready(title = false, origin?: Start) {
+    super.ready(title, origin)
     this.chase.update(this.player, this.mountain, 0, this.time, true, true)
     this.snow.reset()
     this.accumulator = 0
@@ -148,7 +148,7 @@ export class Game extends Day {
   }
   draw(dt: number) {
     const { subject: p, renderer, scene, mountain: m, chase, phase } = this
-    const idle = phase === 'title' || phase === 'summit' || phase === 'station'
+    const idle = this.atStart || phase === 'station'
     const elapsed = idle && chase.reduced ? 0 : dt
     this.time += elapsed
     chase.view(this, this.valley.cable, dt, this.time)

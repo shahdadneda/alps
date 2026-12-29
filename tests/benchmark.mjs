@@ -1,7 +1,7 @@
 // Exercise the built site at a subpath with no development hooks. This
 // measures frame cadence reported by rAF, not GPU execution time.
 import { tsImport } from 'tsx/esm/api'
-const { Whistler } = await tsImport('../src/whistler.ts', import.meta.url)
+const { Whistler, peak, starts } = await tsImport('../src/whistler.ts', import.meta.url)
 const slope = new Whistler()
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
@@ -15,6 +15,9 @@ const browser = await chromium.launch({
 })
 const offline = process.argv.includes('--offline')
 const evening = true
+const summit = offline || process.argv.includes('--summit')
+const top = summit ? peak : 0
+const startAt = summit ? starts.summit : starts.midstation
 let server
 try {
   if (!offline)
@@ -53,25 +56,25 @@ try {
   await page.goto(offline ? pathToFileURL(resolve('Alps.html')).href : server.resolvedUrls.local[0])
   await page.waitForSelector('#ski')
   const name = await page.innerText('#name')
-  console.log('Skiing ' + name + ' in headless Chrome. Allow up to three minutes.')
+  console.log('Skiing from ' + startAt.name + ' in headless Chrome. Allow up to three minutes.')
   assert.equal(await page.locator('#light').count(), 0)
   await page.waitForTimeout(800)
-  await page.click('#ski')
+  await page.click(summit ? '#startSummit' : '#ski')
   await page.keyboard.down('w')
   const target = Array.from(
-    { length: slope.route.length + 50 },
-    (_, s) => slope.line(s) + (offline ? slope.branch(s) : 0),
+    { length: slope.route.length - top + 50 },
+    (_, s) => slope.line(s + top) + (offline ? slope.branch(s + top) : 0),
   )
   const result = await page.evaluate(
-    async ({ glade, target, length }) => {
+    async ({ glade, target, length, startAt, top }) => {
       const canvas = document.querySelector('canvas')
       const gl = canvas.getContext('webgl2')
       const debug = gl.getExtension('WEBGL_debug_renderer_info')
       const renderer = gl.getParameter(debug?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)
       if (!Number.isFinite(window.testSkierX)) throw Error("Couldn't sample rendered position")
-      let lastS = 0,
-        lastX = 0,
-        theta = 0,
+      let lastS = startAt.s,
+        lastX = startAt.x,
+        theta = startAt.heading,
         worst = 0,
         changes = 0,
         drive = 0
@@ -104,7 +107,7 @@ try {
         wall = real
         sizes.add(canvas.width + ' × ' + canvas.height)
         previous = now
-        const s = (parseFloat(progress.style.getPropertyValue('--progress')) * length) / 100
+        const s = top + (parseFloat(progress.style.getPropertyValue('--progress')) * (length - top)) / 100
         if (bufferWidth !== canvas.width) {
           bufferWidth = canvas.width
           resizes.push({
@@ -131,12 +134,12 @@ try {
           theta = Math.atan2(x - lastX, s - lastS)
           lastX = x
           lastS = s
-          worst = Math.max(worst, Math.abs(target[Math.round(s)] - x))
+          worst = Math.max(worst, Math.abs(target[Math.round(s - top)] - x))
         }
         let code = held
         if (elapsed > drive) {
           drive = elapsed + 124
-          const delta = Math.atan2(target[Math.round(s + 26)] - x, 26) - theta
+          const delta = Math.atan2(target[Math.round(s - top + 26)] - x, 26) - theta
           code = delta > 0.054 ? 'KeyD' : delta < -0.054 ? 'KeyA' : ''
         }
         if (code !== held) {
@@ -180,9 +183,9 @@ try {
         resizes,
       }
     },
-    { glade: offline, target, length: slope.route.length },
+    { glade: offline, target, length: slope.route.length, startAt, top },
   )
-  const report = { name, offline, evening, ...result, errors }
+  const report = { name, origin: startAt.name, offline, evening, ...result, errors }
   console.log(report)
   const output = '.checks/lap-' + Date.now()
   await mkdir(output, { recursive: true })
@@ -211,6 +214,7 @@ try {
   await page.click('#rightStop')
   await page.waitForFunction(() => document.querySelector('#action').textContent === 'Ride gondola')
   await page.click('#action')
+  await page.click('#liftSummit')
   await page.waitForFunction(() => document.body.dataset.screen === 'ride')
   await page.waitForFunction(() => document.body.dataset.screen === 'summit')
   await page.click('#returnMap')

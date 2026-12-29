@@ -2,7 +2,7 @@ import * as T from 'three'
 import { Skier, powderDepth } from './skier'
 import { Rider } from './rider'
 import { Tracks, Spray } from './snow'
-import type { Whistler } from './whistler'
+import { peak, type Start, type Whistler } from './whistler'
 import type { Day } from './day'
 import type { Light } from './light'
 import { clamp, mix, smooth } from './maths'
@@ -30,7 +30,7 @@ export const routes = [
   route(1107, 11.29, -1, 0x506eb2),
   route(1282, 10.44, 1, 0x26756c),
   route(1258, 9.57, -1, 0x983c4c, true),
-  route(1317, 12.3, 1, 0x674493),
+  route(1329, 12.3, 1, 0x674493),
   route(1468, 10.76, -1, 0x196997),
   route(1512, 10.5, 1, 0xd36b20),
   route(1631, 9.15, -1, 0x9d3d71),
@@ -38,6 +38,8 @@ export const routes = [
   route(1779, 10.66, -1, 0x20467a),
   route(1884, 8.4, 1, 0xd53645),
 ]
+// Join the same group of skiers at different stages of its descent.
+export const trafficTime: Record<Start, number> = { summit: -20, roundhouse: 0, midstation: 73 }
 export const retire = 3650
 export function place(r: (typeof routes)[number], seconds: number) {
   const s = r.start + r.speed * seconds
@@ -48,9 +50,13 @@ export function lane(m: Whistler, s: number, i: number) {
   const { side, glade } = routes[i]
   const bias = glade ? m.branch(s) : 0
   const cut = Math.sin((0.067 + 0.0065 * (i % 6)) * s + 2.62 * i) * 3.1 + Math.cos(0.046 * s + i) * 1.49
-  const wide = 1 - 0.31 * smooth(5, 28, bias)
+  // Keep the first turns inside the summit fence, then fan out.
+  const wide = s < 0 ? mix(0.4, 1, smooth(peak + 20, peak + 60, s)) : 1 - 0.31 * smooth(5, 28, bias)
   const x = m.line(s) + bias + side * (6.8 + 0.65 * (i % 3) + cut) * wide
-  const flags = mix(x, side * (3.7 + 1.4 * (i % 3)), smooth(3190, 3275, s))
+  // The lodge and the gondola flank a narrow lane at Roundhouse.
+  const passage = smooth(-68, -24, s) * smooth(55, 20, s)
+  const through = mix(x, side * (2.14 + 0.18 * (i % 3)), passage)
+  const flags = mix(through, side * (3.7 + 1.4 * (i % 3)), smooth(3190, 3275, s))
   const rack = side * (11 + 1.34 * ((i * 7) % 13))
   return mix(flags, rack, smooth(side < 0 ? 3327 : 3303, 3364, s))
 }
@@ -123,7 +129,7 @@ export class Locals extends T.Group {
       return
     }
     this.visible = true
-    const time = player.elapsed + day.runoutTime
+    const time = player.elapsed + day.runoutTime + (player.elapsed > 0 ? trafficTime[day.origin] : 0)
     this.spray.frame(t, pixels)
     let count = 0,
       mask = 0

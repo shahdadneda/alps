@@ -306,8 +306,10 @@ async function play() {
   await keys.press('Escape')
   await keys.press('m')
   assert.equal(await p.evaluate(() => localStorage.getItem('alps.mute')), '0')
-  await keys.press('Space')
+  assert.equal(await p.evaluate(() => alps.game.origin), 'midstation')
+  await p.click('#startSummit')
   await screen(p, 'run')
+  assert(await p.evaluate(() => alps.game.player.s < -350))
   await keys.down('w')
   await p.waitForFunction(() => window.alps.game.player.tuck > 0.8)
   assert(await p.locator('#trailMap.hint').isVisible())
@@ -426,7 +428,7 @@ async function play() {
       window.alps.sound.mix.contact.buffer?.duration > 1 &&
       window.alps.sound.mix.crowd.buffer?.duration > 15,
   )
-  await p.click('#ski')
+  await p.click('#startSummit')
   await keys.press('h')
   await p.waitForFunction(
     () =>
@@ -473,6 +475,8 @@ async function play() {
     }
     await glide(p, 'right', 'Ride gondola')
     await p.click('#action')
+    await screen(p, 'destinations')
+    await p.click('#liftRoundhouse')
     await screen(p, 'ride')
     if (i === 1) {
       await capture(p, 'boarding')
@@ -488,7 +492,7 @@ async function play() {
       await p.waitForFunction(() => window.alps.game.clock > 10.65)
       await capture(p, 'unload')
       await keys.down('w')
-      await screen(p, 'summit')
+      await screen(p, 'roundhouse')
       await keys.up('w')
     } else if (i === 2) await p.click('#action')
     else {
@@ -505,7 +509,7 @@ async function play() {
       await p.click('#resume')
       await p.click('#action')
     }
-    await screen(p, 'summit')
+    await screen(p, 'roundhouse')
     await p.waitForTimeout(260)
     assert.deepEqual(
       await p.evaluate(() => {
@@ -528,7 +532,10 @@ async function play() {
     await p.innerText('#history'),
     /Whiskey Jack|Expressway|Lower Olympic|Fir Glade|Best|\d+:\d+/,
   )
-  assert.match(await row.first().innerText(), /Run 5\s+\d+\/24 gates.+Jump height [\d.]+ m.+km\/h/)
+  assert.match(
+    await row.first().innerText(),
+    /Run 5 · Roundhouse\s+\d+\/24 gates.+Jump height [\d.]+ m.+km\/h/,
+  )
   const mapLabel = () => p.locator('#paper canvas').getAttribute('aria-label')
   assert.match(await mapLabel(), /run 5 via Village Run/)
   await row.nth(1).click()
@@ -541,7 +548,7 @@ async function play() {
   await screen(p, 'done')
   assert.equal(await p.innerText('#duration'), '5')
   assert.match(await p.innerText('#record'), /^\d+ minutes( \d+ seconds?)? on snow$/)
-  assert.equal(await p.innerText('#drop'), '5,875 m')
+  assert.equal(await p.innerText('#drop'), '6,025 m')
   assert.equal(
     await p.innerText('#top'),
     await p.evaluate(() => Math.round(Math.max(...alps.game.laps.map((l) => l.top)) * 2.5) + ' km/h'),
@@ -639,6 +646,10 @@ async function touch() {
   await glide(p, 'right', 'Trail board', true)
   await glide(p, 'right', 'Ride gondola', true)
   await p.tap('#action')
+  await screen(p, 'destinations')
+  await p.tap('#liftSummit')
+  await screen(p, 'summit')
+  await p.tap('#returnMap')
   await screen(p, 'board')
   await capture(p, 'still-ride')
   await p.tap('#closeMap')
@@ -670,7 +681,7 @@ async function midstation(touch) {
     await p.locator('#midStop').waitFor()
   }
   const tag = touch ? 'touch-' : ''
-  await press('ski')
+  await press('startSummit')
   await approach()
   await capture(p, tag + 'approach')
   if (touch) await press('midStop')
@@ -686,7 +697,7 @@ async function midstation(touch) {
   await capture(p, tag + 'midstation')
   await press('pause')
   await press('pauseMap')
-  assert.match(await p.innerText('#daySum'), /4[6789]% down/)
+  assert.match(await p.innerText('#daySum'), /5[12345]% down/)
   await press('closeMap')
   await press('resume')
   await screen(p, 'station')
@@ -721,11 +732,19 @@ async function midstation(touch) {
   assert.equal(await p.evaluate(() => window.alps.game.laps.length), 0)
   await press('endDay')
   await press('ski')
+  await screen(p, 'run')
+  assert(
+    await p.evaluate(
+      () => alps.game.origin === 'midstation' && alps.game.player.s >= 1630 && alps.game.gateTotal === 6,
+    ),
+  )
+  assert(await p.isHidden('#midStop'))
   await skiTo(p, 3300)
   await p.waitForFunction(() => window.alps.game.laps.length === 1)
   await p.keyboard.press('r')
   await screen(p, 'run')
-  await skiTo(p, 740)
+  assert(await p.evaluate(() => alps.game.origin === 'midstation' && alps.game.player.s >= 1630))
+  await skiTo(p, 1990)
   if (touch) await p.setViewportSize({ width: 568, height: 320 })
   await press('pause')
   await screen(p, 'paused')

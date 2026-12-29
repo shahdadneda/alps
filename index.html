@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#242644" />
     <meta
       name="description"
-      content="A third-person ski game. Ski from Roundhouse Lodge to the village in a mountain resort inspired by Whistler, BC."
+      content="A third-person ski game inspired by Whistler, BC. Ski to the village from Midstation, Roundhouse Lodge or the summit."
     />
     <meta name="author" content="shahdad" />
     <meta property="og:title" content="Alps by shahdad" />
@@ -21,7 +21,7 @@
     />
     <meta
       property="og:description"
-      content="Carve through the last light of the day, from Roundhouse Lodge to the village below. Play in your browser."
+      content="Choose your starting point and carve down to the village in the last light of the day. Play in your browser."
     />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="./mark.svg" />
@@ -44,18 +44,31 @@
         <div class="start">
           <div class="choose"><strong id="name">Inspired by Whistler, BC</strong></div>
           <div class="departures">
-            <button class="primary" id="ski">
+            <button
+              class="primary"
+              id="ski"
+              title="Start at Midstation"
+              aria-description="Short run from Midstation"
+            >
               Start ski <svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>
             </button>
-            <button id="rideDown">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  id="cabinIcon"
-                  d="m1 2 22 4M8 5l8 1.45M12 6v3M8 9h8c2.4 0 3.4 1.6 3.9 4l.6 3.1c.5 2.6-.9 4.9-3.6 4.9H7.1c-2.7 0-4.1-2.3-3.6-4.9l.6-3.1C4.6 10.6 5.6 9 8 9ZM4 16h16M12 9v7"
-                />
-              </svg>
-              Gondola to village
-            </button>
+            <div class="startOptions">
+              <button id="startSummit" aria-description="Full run past Roundhouse and Midstation">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path id="peakIcon" d="M1.5 19 10 4l5.1 8.8L18 8l4.5 11zM6.4 10.5 9 12l2-2 2 1" />
+                </svg>
+                Start at summit
+              </button>
+              <button id="rideDown">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    id="cabinIcon"
+                    d="m1 2 22 4M8 5l8 1.45M12 6v3M8 9h8c2.4 0 3.4 1.6 3.9 4l.6 3.1c.5 2.6-.9 4.9-3.6 4.9H7.1c-2.7 0-4.1-2.3-3.6-4.9l.6-3.1C4.6 10.6 5.6 9 8 9ZM4 16h16M12 9v7"
+                  />
+                </svg>
+                Gondola to village
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -66,11 +79,25 @@
             class="progress"
             id="trailMap"
             aria-controls="board"
-            aria-description="From Roundhouse to the village"
+            aria-description="Gondola at Midstation"
             aria-label="Open trail map"
             aria-keyshortcuts="T"
           >
-            <span class="track"><i></i></span
+            <span class="track">
+              <span class="railStop" aria-hidden="true">
+                <svg viewBox="0 0 30 26" width="30" height="26">
+                  <path d="M1 2l28 6M12 5v4" stroke="#fffaf0" stroke-width="2.1" fill="none" />
+                  <path
+                    d="M6 9h12l2 3 1 7-3 4H6l-3-4 1-7z"
+                    stroke="#fffaf0"
+                    stroke-width="1.7"
+                    fill="#e64921"
+                  />
+                  <path d="M6 12h5v5H5zm7 0h5l1 5h-6z" fill="#14283e" stroke="none" />
+                </svg>
+                <span>Midstation</span>
+              </span>
+              <i></i></span
             ><span class="fold"
               ><svg
                 aria-hidden="true"
@@ -109,7 +136,7 @@
         <div>
           <button class="primary" id="toSummit" aria-label="Ride up to summit">
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M1.5 19 10 4l5.1 8.8L18 8l4.5 11zM6.4 10.5 9 12l2-2 2 1" />
+              <use href="#peakIcon" />
             </svg>
             Summit
           </button>
@@ -121,6 +148,35 @@
           </button>
         </div>
         <button id="keepSkiing">Keep skiing</button>
+      </section>
+      <section id="destinations" aria-label="Village gondola destinations">
+        <div>
+          <button
+            id="liftMidstation"
+            class="primary"
+            aria-label="Midstation"
+            aria-description="1,268 metres"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cabinIcon" /></svg>
+            Midstation<small>1,268 m</small>
+          </button>
+          <button
+            id="liftRoundhouse"
+            class="primary"
+            aria-label="Roundhouse"
+            aria-description="1,850 metres"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M1 11 12 3l11 8M4 9v12h16V9M9.5 21v-7h5v7M16 6V3h3v5M4 12h16" />
+            </svg>
+            Roundhouse<small>1,850 m</small>
+          </button>
+          <button id="liftSummit" class="primary" aria-label="Summit" aria-description="2,000 metres">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#peakIcon" /></svg>
+            Summit<small>2,000 m</small>
+          </button>
+        </div>
+        <button id="stayVillage">Back</button>
       </section>
       <section id="place">
         <button id="split" aria-label="Open run results"></button>
@@ -145,7 +201,7 @@
             <button id="restart">Restart run</button>
             <button id="pauseMap">Trail map</button>
             <button id="pauseVillage">Go to village</button>
-            <button id="change">Back to Roundhouse</button>
+            <button id="change">Back to start</button>
             <button id="pauseEnd">Finish day</button>
           </section>
           <section id="done">

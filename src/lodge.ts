@@ -3,7 +3,7 @@ import { Shape, type Point, type Tint } from './shape'
 import { red, sign } from './signs'
 import { random } from './maths'
 import type { Light } from './light'
-import { cableX, lineTop, summitBoard, type Whistler } from './whistler'
+import { cableX, lodgeLift, lodgeBoard, peakLift, peak, type Whistler } from './whistler'
 
 export const snow = 0xf1f6f8,
   timber = 0x54382d,
@@ -349,7 +349,7 @@ export function lodge(
   root.add(a.mesh(l.prop))
   return root
 }
-export function terminal(light: Light, upper: boolean) {
+export function terminal(light: Light, upper: boolean, name = 'ROUNDHOUSE') {
   const group = new T.Group(),
     a = new Shape()
   // Two open tracks share a loading canopy. Faces look out along the cable.
@@ -387,7 +387,19 @@ export function terminal(light: Light, upper: boolean) {
   }
   lights(a, [-5, 5.6, 4.07], [5, 5.6, 4.07], 0.305, 20)
   a.box([0, 6.83, -3.86], [16.51, 2.68, 15], steel)
-  a.box([0, 3, -10.48], [16.74, 6, 0.45], timber)
+  if (upper && name === 'ROUNDHOUSE') {
+    // The peak line enters from the back of the lodge station.
+    a.box([0, 6.49, -11.49], [16.89, 1.55, 0.42], 0xb43820)
+    sign(group, 'ROUNDHOUSE', 0, 6.49, -11.71, 15.95, 1.42, red, '#fff8e9', Math.PI)
+    lights(a, [-5, 5.58, -11.61], [5, 5.58, -11.61], 0.305, 20)
+    for (const side of [-1, 1]) {
+      a.box([side * 5.05, 2.69, -10.64], [0.37, 5.73, 0.45], timber)
+      a.box([side * 6.68, 3.46, -10.72], [2.27, 2.97, 0.17], glow)
+      a.box([side * 6.68, 3.46, -10.87], [0.17, 3.1, 0.14], steel)
+      a.box([side * 6.68, 3.45, -10.87], [2.28, 0.13, 0.14], steel)
+      a.box([side * 6.68, 1.97, -10.86], [2.35, 0.16, 0.39], snow)
+    }
+  } else a.box([0, 3, -10.48], [16.74, 6, 0.45], timber)
   for (let j = 0; j < 12; j++) a.box([-7.49 + j * 1.365, 7.64, 3.67], [1.24, 1.05, 0.15], pane)
   a.box([0, 6.43, 3.81], [16.86, 1.46, 0.4], 0xaf291e)
   chaletRoof(a, 8.04, -3.34, 19.6, 17.44, 3.64)
@@ -413,27 +425,62 @@ export function terminal(light: Light, upper: boolean) {
   a.box([0, 8.23, 4.65], [18.51, 0.26, 0.3], timber)
   a.box([0, 9.59, 4.65], [0.28, 2.81, 0.34], timber)
   for (const k of [-1, 1]) a.tube([0, 8.29, 4.62], [k * 4.6, 9.82, 4.62], 0.13, 0.13, timber)
-  sign(
-    group,
-    upper ? 'WHISTLER  •  ROUNDHOUSE' : 'WHISTLER VILLAGE GONDOLA',
-    0,
-    6.45,
-    4.024,
-    15.8,
-    1.37,
-    red,
-  )
+  sign(group, upper ? 'WHISTLER  •  ' + name : 'WHISTLER VILLAGE GONDOLA', 0, 6.45, 4.024, 15.8, 1.37, red)
   group.add(a.mesh(light.prop))
   return group
 }
 
-export function summit(l: Light, m: Whistler) {
+// A small beacon and bright cross-country trail boards distinguish the
+// windward end of the lift from the lodge further down the ridge.
+export function summitRidge(l: Light, m: Whistler) {
+  const g = new T.Group(),
+    a = new Shape()
+  const station = terminal(l, true, 'SUMMIT')
+  station.position.set(cableX(peakLift), m.height(0, peak), -peakLift)
+  station.rotation.y = Math.PI
+  const x = 7.4,
+    s = peak + 12.7,
+    y = m.height(x, s)
+  for (const side of [-1, 1]) a.box([x + side * 1.45, y + 1.41, -s], [0.21, 3.54, 0.25], timber)
+  a.box([x, y + 2.13, -s], [4.15, 1.52, 0.24], steel)
+  a.box([x, y + 2.98, -s], [4.22, 0.2, 0.38], snow)
+  sign(g, 'SUMMIT', x, y + 2.4, -s + 0.128, 3.76, 0.78, '')
+  sign(g, '2,000 m', x, y + 1.76, -s + 0.129, 2.67, 0.55, '')
+  // A windsock on the exposed shoulder above a snow fence.
+  const X = -11.6,
+    S = peak + 8,
+    Y = m.height(X, S)
+  a.tube([X, Y - 0.3, -S], [X, Y + 6.75, -S], 0.09, 0.065, steel)
+  a.ball([X, Y + 6.8, -S], [0.115, 0.115, 0.115], glow)
+  for (let i = 0; i < 5; i++) {
+    const at = (n: number): Point => [X - n * 0.65, Y + 6.21 - n * n * 0.034, -S + 0.22 * n]
+    a.tube(at(i), at(i + 1), 0.42 - i * 0.049, 0.42 - (i + 1) * 0.049, i % 2 ? snow : 0xe33c1d, 14)
+  }
+  for (const side of [-1, 1]) {
+    const at = (j: number, h: number): Point => {
+      const s = peak + 11 + 2.7 * j,
+        x = side * (14 + 0.42 * j)
+      return [x, m.height(x, s) + h, -s]
+    }
+    for (let j = 0; j < 12; j++) {
+      a.tube(at(j, -0.28), at(j, 1.36), 0.088, 0.08, timber, 7)
+      if (j < 11) {
+        for (const h of [0.49, 1, 1.067])
+          a.tube(at(j, h), at(j + 1, h), 0.071, 0.071, h > 1 ? snow : cedar, 6)
+      }
+    }
+  }
+  g.add(station, a.mesh(l.prop))
+  return g
+}
+
+export function roundhouse(l: Light, m: Whistler) {
   const g = new T.Group()
   const lodgeTop = lodge(l, 'ROUNDHOUSE LODGE', 7, 1, 0x94503a, 0x463733, 77)
   lodgeTop.position.set(-19, -1, -8)
   lodgeTop.rotation.y = 0.38
   const station = terminal(l, true)
-  station.position.set(cableX(lineTop), 0, -lineTop)
+  station.position.set(cableX(lodgeLift), 0, -lodgeLift)
   station.rotation.y = Math.PI
   const a = new Shape()
   // Broad timber deck, stairs, railings and the cut stone abutment.
@@ -448,7 +495,7 @@ export function summit(l: Light, m: Whistler) {
   for (let i = 0; i < 10; i++) a.box([-20, -3.73 + i * 0.25, -18 + i * 0.23], [11, 0.37, 0.5], cedar)
   sign(lodgeTop, 'ROUNDHOUSE LODGE', 11.32, 3.515, -4.96, 8.04, 0.89, '#20474a', '#fff9e8', Math.PI * 0.5)
   // Leave room on the uphill lane for the outside ski baskets.
-  const { x, s, width } = summitBoard,
+  const { x, s, width } = lodgeBoard,
     y = m.height(x, s)
   for (const i of [-1, 1]) a.box([x + i * width * 0.337, y + 0.75, -s], [0.18, 2.39, 0.17], timber)
   a.box([x, y + 1.98, -s], [width - 0.14, 1.25, 0.21], steel)

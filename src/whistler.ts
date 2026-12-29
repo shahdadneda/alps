@@ -4,14 +4,31 @@ import { clamp, mix, noise, random, smooth } from './maths'
 export const end = 3300
 export const floor = -1176
 export const dock = end + 82
-export const lineTop = -10
-export const summitBoard = { x: 6.47, s: 12.5, width: 3.76 } as const
-export const cableX = (s: number) => 14 + (13.2904 * (s - lineTop)) / (dock - lineTop)
+export const lodgeLift = -10
+export const lodgeBoard = { x: 6.47, s: 12.5, width: 3.76 } as const
+export const cableX = (s: number) => 14 + (13.2904 * (s - lodgeLift)) / (dock - lodgeLift)
 // An open, two-way terminal on the outside of the turn above Fir Glade.
 export const mid = { s: 1664, level: -582, halfLength: 8, cableHeight: 5.85 } as const
+// Roundhouse remains the datum for the original trail and its saved times.
+export const peak = -360
+export const peakLift = peak - 10
+export const starts = {
+  summit: { s: peak, x: 0, heading: 0, name: 'Summit' },
+  roundhouse: { s: 0, x: 0, heading: 0, name: 'Roundhouse' },
+  midstation: { s: mid.s - 24, x: 0, heading: -0.36, name: 'Midstation' },
+} as const
+export type Start = keyof typeof starts
+// The rail shows the whole trail from the highest available point,
+// even if the skier joined halfway down.
+export function progressAt(s: number, origin: Start) {
+  const top = origin === 'summit' ? peak : 0
+  return clamp((s - top) / (end - top))
+}
 export const fork = 1730
 export const signS = 1793
 export const returnViews = [
+  peak,
+  peak + 32,
   0,
   32,
   mid.s - 35,
@@ -40,7 +57,13 @@ const { sin, abs, max, min } = Math
 // briefly hides the roofs, then the slope flattens into a landing apron.
 const sections = [
   [-1800, -615, 0.36],
-  [-200, -65, 0.44],
+  [-500, -157, 0.04],
+  [peak - 20, -151, 0.04],
+  [peak, -150, 0.1],
+  [-308, -134, 0.5],
+  [-230, -89, 0.44],
+  [-152, -55, 0.52],
+  [-69, -13, 0.42],
   [-24, -1, 0.04],
   [0, 0, 0.1],
   [62, 17, 0.41],
@@ -189,7 +212,8 @@ export class Whistler extends Mountain {
     this.seedValley()
   }
   override line(s: number) {
-    if (s <= 0 || s >= 3284) return 0
+    if (s < 0) return -22 * smooth(-325, -235, s) * smooth(-100, -235, s)
+    if (s >= 3284) return 0
     let i = 1
     while (bends[i][0] < s) i++
     const [a, x] = bends[i - 1],
@@ -300,8 +324,19 @@ export class Whistler extends Mountain {
       const shore = 1.65 + 1.52 * smooth(0, 19, s - lake.s)
       y = mix(y, lake.y - 0.22 + 0.48 * smooth(0.88, 1.05, r), smooth(shore, 1.09, r) * smooth(-66, -77, x))
     }
-    if (s < 0)
-      y += smooth(-25, -480, s) * (noise(x * 0.009, s * 0.004) * 42 + noise(x * 0.028, s * 0.026) * 8)
+    if (s < 0) {
+      // A wind-scoured shoulder, with a sheltered lane through the lodge.
+      const rim = smooth(24, 92, d)
+      const upper = smooth(-25, -170, s)
+      y +=
+        upper *
+        rim *
+        ((x < 0 ? 18 : -28) + 33 * noise(x * 0.009, s * 0.004) + 9 * noise(x * 0.028, s * 0.026))
+      y +=
+        smooth(-25, -82, s) *
+        smooth(peak, peak + 64, s) *
+        (0.76 * sin(s * 0.066) + 0.29 * noise(x * 0.047, s * 0.05) + 2.7 * smooth(11, 29, d))
+    }
     // Beyond the Stroll, two overlapping spurs separate the valley floor
     // from the glaciated skyline. The river cut faces away from the player.
     if (s > 3458) {
@@ -328,16 +363,27 @@ export class Whistler extends Mountain {
     // Each support is sited away from the skiing lines. The cable crosses
     // the piste in the long spans between them.
     for (const s of [
-      102, 194, 385, 545, 621, 785, 944, 1140, 1310, 1506, 1725, 1850, 2102, 2170, 2315, 2416, 2610, 2675,
-      2865, 3069, 3185, 3270,
+      -285, -146, 102, 194, 385, 545, 621, 785, 944, 1140, 1310, 1506, 1725, 1850, 2102, 2170, 2315, 2416,
+      2610, 2675, 2865, 3069, 3185, 3270,
     ]) {
       const x = cableX(s)
       this.towers.push(s)
       this.place('tower', x, s, 1, 0, 0.76)
     }
+    for (let s = peak + 22; s < -35; s += 19) {
+      const width = 9 + 11 * smooth(-28, -127, s)
+      for (const side of [-1, 1]) this.place('pole', this.line(s) + side * width, s, 1, side, 0)
+    }
+    for (let i = -3; i <= 3; i++) this.place('pier', 7.4 + i * 0.59, peak + 12.7, 1, 0, 0.3)
+    this.place('pier', -11.6, peak + 8, 1, 0, 0.16)
+    // Keep skiers out of the walls on the two sides of the lodge passage.
+    for (let row = 0; row < 4; row++) {
+      for (let i = 0; i < 4; i++) this.place('pier', 8.1 + i * 4, -16 + row * 4, 1, 0, 2.53)
+      for (let i = 0; i < 5; i++) this.place('pier', -10.3 - i * 5, -1 + row * 4.9, 1, 0, 3.15)
+    }
     // Model the narrow timber sign above the start with overlapping
     // contacts. A single large sphere would block the adjacent ski line.
-    const { x: boardX, s: boardS, width } = summitBoard
+    const { x: boardX, s: boardS, width } = lodgeBoard
     const span = width / 7
     for (let i = -3; i <= 3; i++) this.place('pier', boardX + i * span, boardS, 1, 0, span / 2)
     // The outside walls and stair mouths are solid. Keep the open slope clear.
@@ -413,7 +459,8 @@ export class Whistler extends Mountain {
       for (let col = -395; col < 395; col += 5.45) {
         const s = row + rng() * 5.36,
           x = col + rng() * 5.36
-        const cx = this.line(s),
+        // Keep the existing forest's random sequence south of Roundhouse.
+        const cx = s < 0 ? 0 : this.line(s),
           d = abs(x - cx),
           g = abs(x - cx - this.branch(s))
         if (s > -42 && s < 56 && abs(x) < 53) continue
@@ -446,7 +493,9 @@ export class Whistler extends Mountain {
           0.009,
           0.97,
         )
-        const terminal = s > mid.s - 38 && s < mid.s + 49 && x > -2 && x < 44
+        const terminal =
+          (s > mid.s - 38 && s < mid.s + 49 && x > -2 && x < 44) ||
+          (s < 0 && (abs(x - this.line(s)) < 34 || (s < -150 && abs(x) < 50 + 85 * smooth(-150, -315, s))))
         if (rng() > tree) {
           if (d > 34 && d < 146 && rng() < 0.028 + 0.028 * high && s < 3090) {
             const size = 0.55 + (3.15 + 3.04 * high) * rng() ** 2

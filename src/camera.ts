@@ -2,7 +2,7 @@ import * as T from 'three'
 import { clamp, damp, mix, smooth } from './maths'
 import type { Day } from './day'
 import type { Gondola } from './gondola'
-import { cableX, dock, floor, mid } from './whistler'
+import { cableX, dock, floor, mid, starts, type Start } from './whistler'
 import type { Mountain } from './mountain'
 import { boomClearance } from './stroll'
 import { Orbit } from './orbit'
@@ -81,6 +81,7 @@ export class Chase {
     reset = false,
     plaza = false,
     rest?: Day['rest'],
+    departing?: Start,
   ) {
     const { sin, cos, atan } = Math,
       e = this.eye
@@ -131,7 +132,10 @@ export class Chase {
     const yaw = this.bearing,
       tilt = this.orbit.tilt + (seat && foot ? foot.tilt * (1 - ease) : 0)
     const ground = m.height(p.x, p.s)
-    const grade = clamp((m.height(p.x, p.s - 26) - m.height(p.x, p.s + 26)) / 52, 0, 0.455)
+    // On the ridge, look across the short flat shelf around Roundhouse so
+    // the high-speed approach doesn't tip the horizon up and down.
+    const reach = 26 + 31 * smooth(-190, -105, p.s) * smooth(120, 15, p.s) * smooth(10, 23, p.speed)
+    const grade = clamp((m.height(p.x, p.s - reach) - m.height(p.x, p.s + reach)) / (2 * reach), 0, 0.455)
     if (reset) {
       this.rise = 0
       this.walking = +p.walking
@@ -211,23 +215,34 @@ export class Chase {
       portrait * 0.018 +
       ease * (seat?.kind === 'bear' ? 0.139 : -0.012) -
       acrossBack * 0.138
-    if (atTop) {
-      const gap = 4.84 + 0.83 * portrait + this.width * 0.99,
-        side = 1.78 * (1 - 0.8 * portrait)
-      const angle = clamp(0.19 + tilt, -0.045, 1.13)
-      const length = gap / Math.cos(0.19)
-      const d = length * cos(angle)
-      e.position.set(
-        p.x + side * cos(yaw) - sin(yaw) * d,
-        p.y + 1 + length * sin(angle),
-        -p.s + side * sin(yaw) + cos(yaw) * d,
+    e.position.set(x, y, -s)
+    e.rotation.set(pitch, -yaw, 0, 'YXZ')
+    e.fov = 62 + portrait * (10 + ease * (seat?.kind === 'bear' ? 13 : 11)) + this.width * 3
+    // Use the same establishing shot at rest and on the first frame of a
+    // push. Ease out the framing offset while the skis are already moving.
+    const midView = atTop ? p.s === starts.midstation.s : departing === 'midstation'
+    const duration = midView ? 1.36 : 1.2
+    if (atTop || (departing && p.elapsed < duration && !this.reduced)) {
+      const t = atTop ? 0 : smooth(0, duration, p.elapsed)
+      const heading = midView ? this.orbit.yaw + 0.17 : yaw
+      const side = midView ? 2.1 - 1.74 * portrait : 1.78 * (1 - 0.8 * portrait)
+      const elevation = midView ? clamp(0.31 + tilt, 0.05, 1.21) : clamp(0.19 + tilt, -0.045, 1.13)
+      const gap = midView
+        ? 6 + portrait * 1.2 + this.width * 1.34
+        : (4.84 + 0.83 * portrait + this.width * 0.99) / cos(0.19)
+      const d = gap * cos(elevation)
+      const X = p.x + side * cos(heading) - d * sin(heading)
+      const S = p.s - side * sin(heading) - d * cos(heading)
+      const Y = p.y + (midView ? 1.04 : 1) + gap * sin(elevation)
+      const aim = midView ? 0.158 - portrait * 0.016 : 0.139 - portrait * 0.028
+      e.position.set(mix(X, x, t), mix(Math.max(m.height(X, S) + 0.68, Y), y, t), -mix(S, s, t))
+      e.rotation.set(
+        mix(aim - elevation, pitch, t),
+        mix((midView ? 0 : 0.031) - heading, -yaw, t),
+        0,
+        'YXZ',
       )
-      e.rotation.set(0.139 - angle - portrait * 0.028, 0.031 - yaw, 0, 'YXZ')
-      e.fov = 54 + portrait * 10
-    } else {
-      e.position.set(x, y, -s)
-      e.rotation.set(pitch, -yaw, 0, 'YXZ')
-      e.fov = 62 + portrait * (10 + ease * (seat?.kind === 'bear' ? 13 : 11)) + this.width * 3
+      e.fov = mix(midView ? 61 + portrait * 15 : 54 + portrait * 10, e.fov, t)
     }
     e.updateProjectionMatrix()
   }
@@ -276,16 +291,18 @@ export class Chase {
       const s = trip.position(clock),
         x = cableX(s) + trip.lane * 2.45,
         y = lift.at(s)
-      if (trip.fromMidstation && clock < trip.approach) {
-        const away = smooth(0.9, trip.approach, clock)
+      const arriveMid = trip.destination === 'midstation' && clock >= trip.approach
+      if (arriveMid || (trip.fromMidstation && clock < trip.approach)) {
+        const away = smooth(0.9, 4.2, arriveMid ? trip.duration - clock : clock)
         const side = trip.lane
+        const along = arriveMid ? 1 : side
         shot(
           x + side * (5.45 + 2.65 * away + 1.15 * portrait),
           y - 0.49 + 2.05 * away,
-          s + side * (8.75 + 2.07 * portrait - 4.5 * away),
+          s + along * (8.75 + 2.07 * portrait - 4.5 * away),
           x - side * (1.25 - 0.7 * portrait),
           y - 1.78 - 1.6 * away,
-          s - side * 0.43,
+          s - along * 0.43,
           57 + 15 * portrait,
         )
       } else if (trip.lane === 1) {
@@ -348,10 +365,11 @@ export class Chase {
         day.mountain,
         dt,
         t,
-        phase === 'title' || phase === 'summit',
+        day.atStart,
         false,
         phase === 'plaza',
         day.rest,
+        phase === 'run' ? day.origin : undefined,
       )
     }
   }

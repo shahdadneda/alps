@@ -15,14 +15,14 @@ const { sin, cos, abs, sqrt, atan } = Math
 /** Relative depth of loose snow. The busy middle gets packed down,
  * the glade and sheltered sides retain snow until the runout. */
 export function powderDepth(m: Mountain, x: number, s: number) {
-  if (m.index !== 3 || s <= 0 || s >= m.route.length - 10) return 0
+  if (m.index !== 3 || s >= m.route.length - 10) return 0
   const d = x - m.line(s),
     split = m.branch(s)
   const side = Math.min(abs(d) / (m.width(s) * 0.88), split > 0 ? abs(d - split) / 11.2 : Infinity)
   const sheltered = smooth(8, 34, split) * smooth(0.28, 0.73, d / Math.max(1, split))
   const roll = 0.088 * sin(s * 0.148 - x * 0.206) + 0.045 * sin(s * 0.47 + x * 0.21)
   const powder = 0.38 + roll + 0.24 * sheltered + 0.53 * smooth(0.37, 1.18, side)
-  return clamp(powder) * smooth(0, 24, s) * smooth(m.route.length - 10, m.route.length - 140, s)
+  return clamp(powder) * smooth(0, 24, Math.abs(s)) * smooth(m.route.length - 10, m.route.length - 140, s)
 }
 
 /** Downhill model in surface arc length. Edge pressure changes curvature,

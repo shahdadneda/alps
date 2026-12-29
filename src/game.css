@@ -230,6 +230,7 @@ h1 img {
   width: 100%;
 }
 body[data-screen='title'] #title {
+  background: linear-gradient(transparent 69%, #20214044);
   opacity: 1;
   visibility: visible;
 }
@@ -267,7 +268,13 @@ body[data-screen='title'] #title {
   align-items: center;
   gap: 4px;
 }
-#rideDown {
+.startOptions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.startOptions button {
   gap: 8px;
   font-size: 15px;
   font-weight: 750;
@@ -278,14 +285,14 @@ body[data-screen='title'] #title {
     0 1px 3px #141631,
     0 0 7px #191231aa;
 }
-#rideDown svg {
+.startOptions button svg {
   width: 20px;
   height: 20px;
   stroke-width: 1.9;
   filter: drop-shadow(0 1px 2px #141631);
 }
 @media (hover: hover) {
-  #rideDown:hover {
+  .startOptions button:hover {
     text-decoration: underline;
     text-underline-offset: 4px;
   }
@@ -319,6 +326,7 @@ body[data-screen='station'] nav button:not(#pause),
 body[data-screen='run'] nav button:not(#pause) {
   display: none;
 }
+#destinations,
 #midStop,
 #station {
   display: none;
@@ -436,6 +444,94 @@ body[data-screen='station'] #lens {
     min-height: 36px;
   }
 }
+body[data-screen='destinations'] #destinations {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  bottom: max(4%, env(safe-area-inset-bottom));
+  animation: arrive 0.24s;
+}
+body[data-screen='destinations'] #lens {
+  background: linear-gradient(transparent 48%, #0d183aaf);
+}
+body[data-screen='destinations'] nav {
+  visibility: hidden;
+}
+#destinations div {
+  display: flex;
+  gap: clamp(10px, 2vw, 22px);
+}
+#destinations .primary {
+  flex-direction: column;
+  padding: 13px 4px;
+  width: clamp(88px, 28vw, 156px);
+  gap: 7px;
+  color: var(--ink);
+  font-size: clamp(13px, 3.5vw, 17px);
+}
+#destinations .primary::before {
+  background: #fffaf1;
+  transform: skew(-6deg);
+}
+#destinations .primary small {
+  font-size: 12px;
+  opacity: 0.8;
+  font-weight: 700;
+}
+#destinations .primary svg {
+  height: 25px;
+  width: 25px;
+  stroke-width: 1.7;
+}
+#destinations .primary:is(:focus-visible, :hover) {
+  color: white;
+  outline: none;
+}
+#destinations .primary:is(:focus-visible, :hover)::before {
+  background: var(--orange);
+}
+#destinations .primary:hover svg {
+  transform: translateY(-2px);
+}
+#stayVillage {
+  font-size: 15px;
+  margin-top: 6px;
+  text-shadow: 0 1px 4px #0d1933;
+}
+#stayVillage:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 400px) {
+  .startOptions button {
+    padding: 0 6px;
+    gap: 6px;
+    font-size: 14px;
+  }
+  .startOptions {
+    gap: 0;
+  }
+}
+@media (max-width: 352px) {
+  .startOptions button {
+    font-size: 13px;
+  }
+  #destinations .primary {
+    font-size: 12px;
+  }
+}
+@media (max-height: 440px) {
+  #destinations .primary {
+    gap: 5px;
+    padding: 8px 4px;
+  }
+  #destinations .primary svg {
+    height: 20px;
+  }
+  #stayVillage {
+    margin: 0;
+  }
+}
 #hud {
   opacity: 0;
   transition: opacity 0.6s ease;
@@ -517,6 +613,40 @@ body[data-screen='run']:not(.clean) .descent {
   bottom: auto;
   background: white;
   height: var(--progress, 0%);
+}
+.railStop {
+  position: absolute;
+  top: var(--station, 50%);
+  right: -1px;
+  display: flex;
+  align-items: center;
+  translate: 0 -8px;
+  filter: drop-shadow(0 1px 2px #182b46);
+}
+.railStop svg {
+  width: 30px;
+  height: 26px;
+  stroke: none;
+}
+.railStop span {
+  pointer-events: none;
+  position: absolute;
+  right: calc(100% + 4px);
+  padding: 6px 8px;
+  color: #fffaf1;
+  font-size: 12px;
+  background: #112e47e8;
+  border-radius: 5px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.progress:is(.hint, :focus-visible) .railStop span {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .progress:hover .railStop span {
+    opacity: 1;
+  }
 }
 .progress .fold {
   position: absolute;
@@ -804,7 +934,7 @@ body[data-screen='sound'] #soundMenu {
   .departures {
     gap: 0;
   }
-  #rideDown {
+  .startOptions button {
     min-height: 40px;
     font-size: 14px;
   }
@@ -940,9 +1070,13 @@ body[data-screen='done'] .sheet {
     left: min(65%, calc(100% - 165px - env(safe-area-inset-right)));
     bottom: max(2%, env(safe-area-inset-bottom));
   }
+  .startOptions button {
+    padding: 0 7px;
+    gap: 5px;
+    font-size: 13px;
+  }
   .departures {
-    flex-direction: row;
-    gap: 10px;
+    gap: 0;
   }
   #ski {
     padding: 0 14px;
@@ -993,7 +1127,9 @@ body:is(
     [data-screen='plaza'],
     [data-screen='cafe'],
     [data-screen='ride'],
-    [data-screen='summit']
+    [data-screen='summit'],
+    [data-screen='midstation'],
+    [data-screen='roundhouse']
   )
   #place {
   display: block;
@@ -1036,7 +1172,7 @@ body:is(
 body:not(.clean)[data-screen='arrival'] :is(#split, #endDay),
 body[data-screen='plaza'] :is(#split, #endDay),
 body[data-screen='cafe'] #endDay,
-body[data-screen='summit'] #returnMap,
+body:is([data-screen='summit'], [data-screen='midstation'], [data-screen='roundhouse']) #returnMap,
 #place #action.visible {
   display: inline-flex;
   animation: arrive 0.29s;

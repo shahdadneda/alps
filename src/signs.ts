@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { cableX, end, gates, lips, mid, type Whistler } from './whistler'
+import { cableX, end, gates, lips, mid, peak, type Whistler } from './whistler'
 import type { Day, Lap } from './day'
 import { random, smooth } from './maths'
 export const navy = '#132f42',
@@ -116,7 +116,7 @@ export class Cartography {
       m = this.mountain,
       r = random(7)
     const X = (x: number) => 491 + x * 2.73
-    const Y = (s: number) => 167 + (s / end) * 938
+    const Y = (s: number) => 146 + ((s - peak) / (end - peak)) * 959
     g.fillStyle = '#fff6dc'
     g.fillRect(0, 0, 1000, 1260)
     g.save()
@@ -167,7 +167,7 @@ export class Cartography {
     }
     const points: number[][] = [],
       branch: number[][] = []
-    for (let s = 0; s <= end; s += 10) {
+    for (let s = peak; s <= end; s += 10) {
       const x = m.line(s)
       points.push([x, s])
       if (s >= 1660 && s <= 2215) branch.push([x + m.branch(s), s])
@@ -177,7 +177,7 @@ export class Cartography {
     g.setLineDash([7, 9])
     line(
       [
-        [14, 0],
+        [cableX(peak), peak],
         [27, end],
       ],
       navy,
@@ -215,7 +215,7 @@ export class Cartography {
       g.strokeText(str, x, y)
       g.fillText(str, x, y)
     }
-    for (const s of [0, end]) {
+    for (const s of [peak, 0, end]) {
       g.beginPath()
       g.arc(X(0), Y(s), 16, 0, 2 * Math.PI)
       g.fillStyle = navy
@@ -225,7 +225,8 @@ export class Cartography {
       g.stroke()
     }
     text('WHISTLER', 48, 92, 56)
-    text('1,850 m', 953, 86, 33, 'right')
+    text('2,000 m', 953, 86, 33, 'right')
+    text('Summit', X(0) + 76, Y(peak) + 11, 39)
     text('Roundhouse', X(0) - 34, Y(0) + 10, 39, 'right')
     text('Whiskey Jack', 317, Y(540), 36, 'right')
     text('Expressway', 336, Y(1450), 35, 'right')
@@ -285,15 +286,16 @@ export class Cartography {
       g.lineWidth = 7
       g.stroke()
     }
+    const start = live?.firstGate ?? focus?.firstGate ?? 0
     const passed = live?.gates ?? focus?.gates
     for (const [i, gate] of gates.entries()) {
       const x = X(m.line(gate.s) + gate.offset),
         y = Y(gate.s)
       g.beginPath()
       g.arc(x, y, 7.6, 0, Math.PI * 2)
-      g.fillStyle = passed?.[i] ? '#e6461e' : passed?.[i] === false ? '#799098' : '#fff8de'
+      g.fillStyle = passed?.[i - start] ? '#e6461e' : passed?.[i - start] === false ? '#799098' : '#fff8de'
       g.fill()
-      g.strokeStyle = passed?.[i] ? '#fffdf6' : navy
+      g.strokeStyle = passed?.[i - start] ? '#fffdf6' : navy
       g.lineWidth = 3.5
       g.stroke()
     }

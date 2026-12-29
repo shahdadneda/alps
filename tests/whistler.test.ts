@@ -5,7 +5,7 @@ import { Skier, step, type Control } from '../src/skier'
 import { Chase } from '../src/camera'
 import { Orbit } from '../src/orbit'
 import { WalkFrame } from '../src/input'
-import { Whistler, bends, end, lips, dock, floor } from '../src/whistler'
+import { Whistler, bends, end, lips, dock, floor, peak, starts } from '../src/whistler'
 import { random } from '../src/maths'
 import { walkTo } from '../src/stroll'
 
@@ -31,7 +31,7 @@ test('W from rest stays straight. Tuck has no lateral component anywhere on eith
   assert(p.s > 55)
   assert.equal(p.x, 0)
   assert.equal(p.heading, 0)
-  for (let s = 0; s < end - 12; s += 7)
+  for (let s = peak; s < end - 12; s += 7)
     for (const offset of [-4, 0, 4, m.branch(s)]) {
       const p = skier(s, m.line(s) + offset),
         x = p.x
@@ -40,6 +40,47 @@ test('W from rest stays straight. Tuck has no lateral component anywhere on eith
       assert.equal(p.x, x, 's=' + s)
     }
 })
+test('each start eases from the waiting view into a straight tuck without a camera cut', () => {
+  const d = new Day()
+  for (const origin of ['midstation', 'roundhouse', 'summit'] as const) {
+    for (const [width, height, fps] of [
+      [1440, 900, 60],
+      [320, 740, 30],
+    ])
+      for (const wide of [false, true]) {
+        const cam = new Chase()
+        cam.wide = wide
+        cam.resize(width, height)
+        d.ready(false, origin)
+        cam.update(d.player, d.mountain, 0, 0, true, true)
+        const eye = cam.eye
+        let yaw = eye.rotation.y,
+          pitch = eye.rotation.x,
+          fov = eye.fov
+        d.start()
+        const p = d.player
+        const dt = 1 / fps
+        const duration = origin === 'summit' ? 19 : 8
+        for (let frame = 1; frame <= duration * fps; frame++) {
+          for (let j = 0; j < 120 / fps; j++) d.tick({ ...idleInput, tuck: 1 })
+          cam.update(p, d.mountain, dt, p.elapsed, false, false, false, undefined, origin)
+          assert.equal(p.hit, 0)
+          close(p.heading, starts[origin].heading)
+          close(eye.rotation.z, 0)
+          assert(Math.abs(eye.rotation.y - yaw) < 0.61 * dt)
+          assert(Math.abs(eye.rotation.x - pitch) < (p.elapsed <= 1.4 ? 0.23 : 0.105) * dt)
+          assert(Math.abs(eye.fov - fov) < 15 * dt)
+          assert(eye.position.y - d.mountain.height(eye.position.x, -eye.position.z) > 0.68)
+          if (p.elapsed > 1.4) close(-eye.rotation.y, p.heading)
+          yaw = eye.rotation.y
+          pitch = eye.rotation.x
+          fov = eye.fov
+        }
+        if (origin === 'summit') assert(p.s > 15, 'W alone should clear Roundhouse')
+      }
+  }
+})
+
 test('after either turn skis hold the achieved traverse, including while W changes state', () => {
   for (const side of [-1, 1]) {
     const p = skier(365)
@@ -91,7 +132,7 @@ test('angle of travel changes the work of gravity. Brake holds, releasing allows
 })
 test('rejoin is explicit and never advances the timer, distance or checkpoint', () => {
   const d = new Day()
-  d.start()
+  d.start('roundhouse')
   for (let i = 0; i < 4230; i++) d.tick({ ...idleInput, tuck: 1 })
   const old = d.player
   d.rejoin()
@@ -193,7 +234,7 @@ test('free look stays above snow, including every approach, uphill, downhill and
 })
 function village() {
   const d = new Day()
-  d.start()
+  d.start('roundhouse')
   const p = d.player
   p.s = 3299.98
   p.y = m.height(0, p.s)
@@ -267,7 +308,7 @@ test('camera relative walking, diagonal speed, board collision, café return on 
   assert.equal(d.nearby, 'lift')
   d.visit('lift')
   keys(14.3)
-  assert.equal(d.phase, 'summit')
+  assert.equal(d.phase, 'roundhouse')
   assert(!d.player.walking)
 })
 test('a walking step slides along obstructions without pushing the avatar across them', () => {

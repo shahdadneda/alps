@@ -4,7 +4,7 @@
 
 [![Alps at sunset](public/cover.jpg)](https://shahdad.ca/alps/)
 
-A single-resort browser skiing game inspired by Whistler, BC. Leave Roundhouse Lodge, link turns past the icefall and choose a line at the fork. Stay on Expressway or follow Fir Glade under the timber roof. Both lead to the last rollers on Lower Olympic. The village appears about 500 metres before the line. The flags stop the clock. You can keep skiing.
+A single-resort browser skiing game inspired by Whistler, BC. Start halfway down at Midstation or ski the whole mountain from the summit. From the top, pass Roundhouse Lodge and link turns past the icefall before choosing a line at the fork. Stay on Expressway or follow Fir Glade under the timber roof. Both lead to the last rollers on Lower Olympic. The village appears about 500 metres before the line. The flags stop the clock. You can keep skiing.
 
 [First gates](showcase/Icefall-Gates.jpg) · [Inside Fir Glade](showcase/Inside-the-Shed.jpg) · [Last jump](showcase/Flight.jpg) · [Skier’s Plaza](showcase/Skiers-Plaza.jpg) · [Fireside](showcase/Fireside.jpg)
 
@@ -12,25 +12,28 @@ A single-resort browser skiing game inspired by Whistler, BC. Leave Roundhouse L
 
 Open [Alps](https://shahdad.ca/alps/) in a browser with WebGL 2. For offline play, build the game locally and open **Alps.html**. All art, audio and type ship locally. The game starts with sound after your first gesture. Music and mountain effects have independent volume controls. Open Controls to adjust look sensitivity. The slider is saved locally when storage is available.
 
-**Start ski** leaves Roundhouse in the last light of the evening. You can also choose **Gondola to village** on the title screen. The 12.5-second ride follows the downhill cable over the fork and into the village. Choose **Skip ride** or press Esc to arrive immediately. With reduced motion you go straight to the plaza.
+**Start ski** puts you beside Midstation just above the fork. For the full descent, choose **Start at summit** below it. The ridge adds 360 metres of trail above Roundhouse Lodge.
 
-You arrive on foot with your skis on your pack. Explore the square, choose **Back to start**, or walk right to the gondola for the ride up. Your first run starts when you push off on skis. Lift rides and walks leave your times and vertical untouched.
+**Gondola to village** takes you from Midstation to the village in about nine seconds. Choose **Skip ride** or press Esc to arrive immediately. With reduced motion you go straight to the plaza.
 
-**Midstation** sits halfway down the mountain, on the right just before the fork. When the lit roof comes into view, tap **Stop at gondola** or press E or Enter. Pick **Summit** to start a fresh descent or **Village** to arrive on foot. **Keep skiing** or Esc puts you back in the same turn with the same speed and time. You can also ski straight past.
+You arrive on foot with your skis on your pack. Explore the square, choose **Back to start**, or walk right to the gondola and pick **Midstation**, **Roundhouse** or **Summit**. Use the arrow keys and Enter or tap a destination. Back or Esc keeps you in the village. Your first run starts when you push off on skis. Lift rides and walks leave your times and vertical untouched.
+
+**Midstation** sits halfway down the mountain, on the right just before the fork. On a descent from Summit or Roundhouse, when the lit roof comes into view, tap **Stop at gondola** or press E or Enter. Pick **Summit** to start a fresh descent or **Village** to arrive on foot. **Keep skiing** or Esc puts you back in the same turn with the same speed and time. You can also ski straight past.
 
 **Pause → Go to village** takes you straight to the square on foot. Choosing a destination ends the current attempt. Only runs that crossed the finish flags count toward your day.
 
 **Choose your line.** Tip the skis with A or D. Ease off and the skis stay on that heading. Turn the other way to link another arc. Hold W for a stronger push off the line, then stay tucked to build speed. You get the most benefit when your skis are running straight. A straight tuck eventually leaves the packed centre. A little speed helps a clean carve, while a hard turn at high speed slides the tails and scrubs speed. The flag line ends the timed descent.
 
-**Follow the gates.** Look for pairs of red or blue panels with a dashed stripe of dye across the gap. Each pair counts once. There are four sets of six along the 3.3 km descent, including a sequence through the Icefall bends. You can skip any of them or cut right through the cedar snow shed in Fir Glade. The next bank begins just past the icefall. Try easing off W before a tight corner and tucking again on the exit.
+**Follow the gates.** Look for pairs of red or blue panels with a dashed stripe of dye across the gap. Each pair counts once. Summit and Roundhouse runs pass four sets of six, including a sequence through the Icefall bends. On the shorter run from Midstation only the last six gates count. You can skip any of them or cut right through the cedar snow shed in Fir Glade. The next bank begins just past the icefall. Try easing off W before a tight corner and tucking again on the exit.
 
 **Find the jumps.** The ten golden pairs with white chevrons mark the side takeoffs. Try linking the three above the turn into Expressway. Blue stakes mark 10, 20 and 30 metres along the trail below each lip. After a clean flight of at least 5 m and 0.36 s the speedometer briefly shows the distance. The trail board shows your maximum height above the snow for clean landings, along with the gates and top speed.
 
-**Find yourself on the trail.** Click the folded map or the progress line, or press T. The line ends at a cluster of lit chalets marking the village. The dot marks your actual position, the red track shows where you skied and small circles mark the gates. Gold chevrons mark the jumps. Follow the dashed line to see where the gondola crosses the trail. Check the elevation, section, gate count and time. Press T, Esc or Resume to continue. The simulation and timer freeze while you look.
+**Find yourself on the trail.** Click the folded map or the progress line, or press T. A red cabin marks Midstation on the right-hand tracker and the map. The line ends at a cluster of lit chalets marking the village. The dot marks your actual position, the red track shows where you skied and small circles mark the gates. Gold chevrons mark the jumps. Follow the dashed line to see where the gondola crosses the trail. Check the elevation, section, gate count and time. Press T, Esc or Resume to continue. The simulation and timer freeze while you look.
 
 | Action | Keyboard | Mouse or touch |
 | --- | --- | --- |
 | Push off | Space, Enter, W or ↑ | Start ski |
+| Start at the summit | Tab to Start at summit and press Enter | Start at summit |
 | Ride down | Tab to Gondola to village and press Enter | Gondola to village |
 | Stop at Midstation | E or Enter as you approach | Stop at gondola |
 | Continue the same run | Esc or E at Midstation | Keep skiing |
@@ -51,7 +54,7 @@ You arrive on foot with your skis on your pack. Explore the square, choose **Bac
 | Sip hot chocolate | Space at the café | Tap the mug or Sip cocoa |
 | Save a village photo | K | Save photo at a seat, the rings or the finished snowman |
 | Return to the trail | Backspace | Return to trail in Pause |
-| Restart from Roundhouse | R | Pause and restart |
+| Restart from the same place | R | Pause and restart |
 | Pause | P or Esc on the slope | Pause icon |
 | Hide display, mute, fullscreen | H, M, F | Sound and fullscreen are also available from the menus |
 
@@ -67,9 +70,9 @@ You arrive on foot with your skis on your pack. Explore the square, choose **Bac
 
 **At the rings**, small groups take turns posing for photos. From the trail board, look uphill and toward the café side. Walk past the racks toward the open snow between the terrace and the flags. The clock stays stopped.
 
-**On the way up**, two skiers take different lines around the island of firs. Watch the skis settle into the basket before the doors close at the platform. On your next run, carve right as the blue Fir Glade sign comes into view. Steer through the narrower turns, then rejoin the main run below the tree island. The uphill ride lasts 14 seconds in three shots. With reduced motion you arrive immediately and the trail map opens if you have a completed run. The skier waits for a new push at the top.
+**On the way up**, two skiers take different lines around the island of firs. Watch the skis settle into the basket before the doors close at the platform. On your next run, carve right as the blue Fir Glade sign comes into view. Steer through the narrower turns, then rejoin the main run below the tree island. The ride to Midstation lasts about nine seconds. Roundhouse and Summit take 14 seconds. With reduced motion you arrive immediately. At all three stops your skier waits for a new push.
 
-**On the board**, select a completed run to highlight its sampled line. The newest track appears on the café table. The map leaves up to twelve recent lines faintly visible for comparison. All runs in the current day stay selectable. The Day complete screen totals your time on snow in whole minutes and seconds. Restart keeps completed runs. New day and reloading the page clear the day log. The two personal bests and sound preferences persist when the browser permits local storage. Private or embedded contexts can still play without it.
+**On the board**, select a completed run to highlight its sampled line. The newest track appears on the café table. The map leaves up to twelve recent lines faintly visible for comparison. All runs in the current day stay selectable. The Day complete screen totals your time on snow in whole minutes and seconds. Restart keeps completed runs. New day and reloading the page clear the day log. Each starting point has separate best times for the two lines. Those records and sound preferences persist when the browser permits local storage. Private or embedded contexts can still play without it.
 
 ## Build and host
 
@@ -92,13 +95,15 @@ The portable file embeds every required asset and the third-party notices. The g
 
 ## Testing
 
-Run `npm test` to check the mountain, skiing, collisions, jumps and game state. After building, `npm run check:browser -- --offline` uses Chrome to check desktop and touch input, persistent settings, repeat runs, both Midstation departures, the Pause shortcut and the standalone file. Run `npm run check:gondola` for the downhill trip, skip, reduced motion and return to the first run. Add `-- --offline` to exercise the portable build or `-- --webkit` to use WebKit. Run `npm run check:village` for interactions around the plaza and the map. With Playwright WebKit installed, `npm run check:webkit` checks both hosted and standalone builds.
+Run `npm test` to check the mountain, skiing, collisions, jumps and game state. After building, `npm run check:browser -- --offline` uses Chrome to check desktop and touch input, persistent settings, repeat runs, both Midstation departures, the Pause shortcut and the standalone file. Run `npm run check:gondola` for both title starts, all three village gondola choices, the downhill trip, the tracker, skipping and reduced motion. Add `-- --offline` to exercise the portable build or `-- --webkit` to use WebKit. Run `npm run check:village` for interactions around the plaza and the map. With Playwright WebKit installed, `npm run check:webkit` checks both hosted and standalone builds.
+
+Run `npm run benchmark` to ski from Midstation at real-time speed. Add `-- --summit` for the full run or `-- --offline` for a summit run through Fir Glade in the standalone file.
 
 Run `node tests/stills.mjs` to render the [trail indicator](showcase/Trail-button.jpg), [live position](showcase/On-the-map.jpg) and other views. The script advances the 120 Hz simulation between shots, with scripted turns and a few held camera angles. Browser tests and captures write to `.checks/`.
 
 ## Implementation
 
-- [Whistler](src/whistler.ts) defines the continuous height field, grade changes, authored turns, fir island, clear landing zone and tower positions. The downhill coordinate runs from 0 to 3,300 m. Actual travel varies with your path. The measured height difference at the line is 1,175 m. The flat plaza sits a metre lower.
+- [Whistler](src/whistler.ts) defines the continuous height field, grade changes, authored turns, fir island, clear landing zone and tower positions. Roundhouse is at 0 m along the trail, Summit at −360 m, the Midstation start at 1,640 m and the finish at 3,300 m. The three starts give 1,175 m, 1,325 m and 599 m of vertical respectively. Actual travel varies with your path. The flat plaza sits a metre lower.
 - [Skier](src/skier.ts) steps at 120 Hz. The steering model converts edge pressure to a target turning radius, limits the achievable direction change as grip runs out, and charges an energy cost for skidding. Gravity is projected along actual travel. In the air the launch direction persists. The two routes share one snow surface. Entering the heart of the alternate trail determines which best is eligible.
 - The [speedometer](src/speed.ts) uses one display scale for live speed, run history and the day summary. The tuck changes speed in the simulation. The readout scale stays fixed. The readout uses 2.5 km/h per simulation unit of speed, rounded to the nearest integer and limited to 100. This is a game calibration. A literal metres-per-second conversion would use 3.6. The reference points were [radar measurements of recreational skiers](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0132002), with a mean of 48.2 km/h in that cohort, and [FIS downhill racing at over 130 km/h](https://www.fis-ski.com/alpine-skiing/news/2023-24/speed-events-at-the-grand-prix-la-parva-in-full-swing).
 - [Day](src/day.ts) snapshots time, splits, the highest and longest clean jumps and track samples at the finish, then handles landing, low-speed movement, visits and lift return independently of menus. The keys are `alps.best.whistler.v4.village` and `alps.best.whistler.v4.fir`. The new route is timed separately. Earlier records stay untouched. [Stroll](src/stroll.ts) handles walking boundaries, props and paving. [Rider](src/rider.ts) shares the character rig between carving, walking and carrying the skis.
@@ -111,7 +116,7 @@ Run `node tests/stills.mjs` to render the [trail indicator](showcase/Trail-butto
 - [PoseBatch](src/pose-batch.ts) groups the skier’s outfit, photo parties and café guests into separate batches. The joints keep their own transforms. Steam follows the moving cups and the phone only appears during a picture. [Rider](src/rider.ts) switches to a wool hat and uncovered face on foot.
 - [Terrace](src/terrace.ts) animates ceramic mugs and seated guests at the tables and around the [hearth](src/hearth.ts). [Contact](src/contact.ts) adds contact shadows in one instanced draw. [Snowman](src/snowman.ts) displays the current day’s build state beside the sports shop.
 - [Camera](src/camera.ts) follows the skis with a level horizon. Pitch responds to broad grade and terrain clearance. [Orbit](src/orbit.ts) handles held mouse and touch views, then returns behind the skier. Walking uses a separate bearing and tilt. [Input](src/input.ts) resolves walking keys against that bearing each tick. Boot motion, avatar heading and contact normals have no feedback path into the walking compass.
-- [Gondola](src/gondola.ts) uses the same cable spans and towers for the passing cabins and both rides. The [lift schedule](src/lift.ts) keeps cabin motion, camera cuts, fades, sound and the skiers below in sync. [Cabins](src/cabin.ts) use rounded cross sections, window seals, a double hanger, snow caps and panorama reflections. The ridden cabin adds a pair of sliding door leaves, a seated passenger and a working ski basket. [Camera](src/camera.ts) follows the full lift through three shots. [Midstation](src/midstation.ts) sits on a level stretch of cable at 1,664 m along the run. The shorter rides cut from there to the same final approaches. A separate waiting skier keeps the current descent intact until you choose a destination. [Village](src/village.ts), [People](src/people.ts) and [Lodge](src/lodge.ts) build the square and its residents. [Cartography](src/signs.ts) draws one game map from the skiing geometry and saved lines.
+- [Gondola](src/gondola.ts) uses the same cable spans and towers for the passing cabins and every ride. The [lift schedule](src/lift.ts) keeps cabin motion, camera cuts, fades, sound and the skiers below in sync. [Cabins](src/cabin.ts) use rounded cross sections, window seals, a double hanger, snow caps and panorama reflections. The ridden cabin adds a pair of sliding door leaves, a seated passenger and a working ski basket. [Camera](src/camera.ts) follows the full lift through three shots. [Midstation](src/midstation.ts) sits on a level stretch of cable at 1,664 m along the run. The shorter rides cut from there to the same final approaches. A separate waiting skier keeps the current descent intact until you choose a destination. [Village](src/village.ts), [People](src/people.ts) and [Lodge](src/lodge.ts) build the square and its residents. [Cartography](src/signs.ts) draws one game map from the skiing geometry and saved lines.
 - [Sound](src/audio.ts) mixes the original Sound-generated score, snow texture and village ambience with synthesized wind, ski edges, lift rollers, landings, flapping gates, the crackling fire and the clink of the cup. The generated mountain relief ships as `public/range.webp`. Optional regeneration uses `npm run bake` with a C++17 compiler and a POSIX shell. Keep the independent skyline alpha mask.
 - [Notices](public/THIRD-PARTY.txt) cover Three.js and Plus Jakarta Sans.
 
@@ -125,4 +130,4 @@ The suspension crossing takes a cue from [Whistler’s Cloudraker views](https:/
 
 The controls draw on [PSIA’s edging, rotation and pressure fundamentals](https://www.psia-nw.org/wp-content/uploads/2018/11/Level-I-Indoor-Guide-Alpine_FINAL2019.pdf), [measured slalom trajectories](https://pubmed.ncbi.nlm.nih.gov/33345019/) and [Komissarov’s modelling of carving turns](https://arxiv.org/abs/1812.02539). The radius, grip budget, instant release of steering pressure and accessible low-speed pivot are game tuning choices. Skis can traverse up to about 81 degrees left or right of the downhill axis. They do not reverse uphill during a timed run. [Xbox accessibility guidance on visual motion](https://learn.microsoft.com/en-us/xbox/accessibility/xag-version-history) informed the camera changes.
 
-The terrain, compressed distances, Fir Glade, businesses and their placement are original designs for play. This game cannot be used for navigation. The square and the central Stroll are walkable. Shop interiors are scenery. The Village Gondola returns to Roundhouse Lodge.
+The terrain, compressed distances, Fir Glade, businesses and their placement are original designs for play. This game cannot be used for navigation. The square and the central Stroll are walkable. Shop interiors are scenery. The Village Gondola connects the plaza to Midstation, Roundhouse Lodge and the summit.

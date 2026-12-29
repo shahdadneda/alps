@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Shape, type Point } from './shape'
 import { mix, smooth, clamp } from './maths'
-import { type Whistler, cableX, dock, lineTop, floor, mid } from './whistler'
+import { type Whistler, cableX, dock, lodgeLift, floor, mid, peakLift, peak } from './whistler'
 import type { Light } from './light'
 import type { Day } from './day'
 import { fromMidstation } from './lift'
@@ -32,13 +32,22 @@ export class Gondola extends T.Group {
     super()
     // The two sheave banks hold each cable level through the open station.
     const atMid = (s: number) => Math.abs(s - mid.s) === mid.halfLength
-    const anchor = (s: number) => atMid(s) || s === lineTop || s === dock
-    const route = [lineTop, ...m.towers, mid.s - mid.halfLength, mid.s + mid.halfLength, dock].sort(
-      (a, b) => a - b,
-    )
+    const lodgeBack = lodgeLift - 12
+    const atLodge = (s: number) => s === lodgeBack || s === lodgeLift
+    const anchor = (s: number) => atMid(s) || s === peakLift || atLodge(s) || s === dock
+    const route = [
+      peakLift,
+      lodgeBack,
+      lodgeLift,
+      ...m.towers,
+      mid.s - mid.halfLength,
+      mid.s + mid.halfLength,
+      dock,
+    ].sort((a, b) => a - b)
     this.spans = route.map((s) => {
       if (atMid(s)) return [s, mid.level + mid.cableHeight, 0]
-      if (s === lineTop) return [s, 5.1, 0]
+      if (s === peakLift) return [s, m.height(0, peak) + 5.1, 0]
+      if (atLodge(s)) return [s, 5.1, 0]
       if (s === dock) return [s, floor + 4.64, 0]
       return [s, m.height(cableX(s), s) + towerHeight(s), 0]
     })
@@ -47,12 +56,23 @@ export class Gondola extends T.Group {
       const a = this.spans[j - 1],
         b = this.spans[j]
       const span = b[0] - a[0]
-      if (atMid(a[0]) && atMid(b[0])) continue
+      if (anchor(a[0]) && anchor(b[0])) continue
       a[2] = Math.min(6, span * 0.019)
       for (let s = a[0] + 4; s < b[0]; s += 6) {
         const deficit =
           m.height(cableX(s), s) +
-          Math.min(8, 4 + Math.min(dock - s, s - lineTop, Math.abs(s - mid.s) - mid.halfLength) * 0.083) -
+          Math.min(
+            8,
+            4 +
+              Math.min(
+                dock - s,
+                s - peakLift,
+                Math.abs(s - lodgeLift),
+                Math.abs(s - lodgeBack),
+                Math.abs(s - mid.s) - mid.halfLength,
+              ) *
+                0.083,
+          ) -
           this.at(s)
         if (deficit > 0) {
           if (!anchor(a[0])) a[1] += deficit
@@ -145,15 +165,15 @@ export class Gondola extends T.Group {
         drop = down || trip.fromMidstation ? 0 : 1 - smooth(0.36, 0.94, t)
       this.skis.position.set(-1.53 - 0.94 * loading, -2.41 + 0.71 * drop, 0.54 - 0.8 * loading)
       this.skis.rotation.z = 0.044 + 0.39 * loading
-      const doorTime = down ? Math.min(t, trip.duration - t) : t
+      const doorTime = down || trip.destination === 'midstation' ? Math.min(t, trip.duration - t) : t
       const gap = 0.62 * (1 - smooth(0.63, 1.37, doorTime))
       for (const [i, d] of this.doors.entries()) {
         d.position.set(-1.373, -2.351, (i * 2 - 1) * (0.366 + gap * 0.822))
         d.scale.z = 1 - gap * 0.49
       }
     }
-    const span = dock - lineTop,
-      count = 51
+    const span = dock - peakLift,
+      count = 56
     // Both platforms have a car at the doors while the player chooses.
     // The fleet leaves with the occupied car, keeping the two lanes in sync.
     const boarding = day.phase === 'station' || (ride && trip.fromMidstation && t < trip.approach)
@@ -163,7 +183,7 @@ export class Gondola extends T.Group {
       for (let i = 0; i < count; i++) {
         const z = boarding
           ? mid.s + k * lead + ((i - Math.floor(count / 2)) * span) / count
-          : lineTop + ((time * 5.64 * k + span * 100 + (i * span) / count + (k === 1 ? 26 : 51)) % span)
+          : peakLift + ((time * 5.64 * k + span * 100 + (i * span) / count + (k === 1 ? 26 : 51)) % span)
         if (Math.abs(z - focus) > 750 || (ride && k === trip.lane && Math.abs(z - focus) < 35)) continue
         const x = cableX(z) + k * 2.45,
           y = this.at(z)

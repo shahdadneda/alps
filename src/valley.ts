@@ -9,7 +9,7 @@ import { random } from './maths'
 import { Mountain } from './mountain'
 import { Whistler, end, returnViews, signS } from './whistler'
 import { Gondola } from './gondola'
-import { summit, steel, timber, snow } from './lodge'
+import { roundhouse, summitRidge, steel, timber, snow } from './lodge'
 import { Cartography, sign, honey, moss, navy } from './signs'
 import { Village } from './village'
 import { Locals } from './locals'
@@ -110,10 +110,11 @@ function trailSigns(l: Light, m: Whistler) {
     g.add(a.mesh(l.prop))
     groups.push(g)
   }
+  pole(-92, -11.2, 'Roundhouse', 'Village    ↑')
   pole(113, -18, 'Village   ↗', 'Whiskey Jack')
   pole(1185, 19, '←   Village', 'Expressway')
   pole(1548, 16.65, 'Midstation', 'Gondola   115 m')
-  pole(1680, 15.4, 'Village   ↑', 'Fir Glade   ↗')
+  pole(1680, 23.9, 'Village   ↑', 'Fir Glade   ↗')
   pole(signS, 15.1, '↖   Village', 'Fir Glade   ↗')
   pole(2270, -17, 'Village   ↗')
   pole(2499, 20, 'Village   ↑', 'Lower Olympic')
@@ -167,7 +168,8 @@ export class Valley extends T.Group {
   private air: Air
   private strip: Terrain
   private village: Village
-  private top: T.Group
+  private ridge: T.Group
+  private lodge: T.Group
   private signs: T.Group[]
   private accessories = new T.Group()
   constructor(m: Whistler, l: Light) {
@@ -180,7 +182,8 @@ export class Valley extends T.Group {
     this.forest = new Forest(m, l.tree)
     this.places = new Landmarks(m, l)
     this.add(this.places)
-    this.top = summit(l, m)
+    this.lodge = roundhouse(l, m)
+    this.ridge = summitRidge(l, m)
     this.carvers = new Carvers(l, m)
     this.locals = new Locals(m, l)
     this.lookouts = new Lookouts(m, l)
@@ -189,7 +192,8 @@ export class Valley extends T.Group {
     const { groups, tree } = trailSigns(l, m)
     this.signs = groups
     this.add(
-      this.top,
+      this.lodge,
+      this.ridge,
       this.village,
       tree,
       ...groups,
@@ -248,7 +252,8 @@ export class Valley extends T.Group {
     this.cable.tick(day, t, s, this.forest.passes)
     this.air.update(t, pixels)
     this.lamps.update(pixels)
-    this.top.visible = s < 460
+    this.lodge.visible = s < 460
+    this.ridge.visible = s < 75
     this.village.update(day, t, s, cam, this.forest.passes)
     this.carvers.update(day)
     this.lookouts.update(s, t)

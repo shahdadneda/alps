@@ -1,6 +1,6 @@
 import './game.css'
 import { TextureLoader } from 'three'
-import { end, gates } from './whistler'
+import { end, mid, peak, progressAt, starts, type Start } from './whistler'
 import { skiSpeed, snowTime } from './speed'
 import { Game } from './game'
 import { Input } from './input'
@@ -8,7 +8,7 @@ import { Sound, read, save } from './audio'
 import type { Phase, Stop } from './day'
 import { clamp, smooth } from './maths'
 
-type Page = Phase | 'paused' | 'help' | 'sound' | 'board'
+type Page = Phase | 'destinations' | 'paused' | 'help' | 'sound' | 'board'
 const get = (id: string) => document.getElementById(id)!
 const canvas = document.querySelector('canvas')!
 const sound = new Sound()
@@ -27,15 +27,10 @@ function play(game: Game) {
     lastPointer = last
   const body = document.body
   const nav = document.querySelector('nav')!
+  const atStart = () => page === 'title' || page === game.origin
   const input = new Input(
     canvas,
-    () =>
-      page === 'title' ||
-      page === 'summit' ||
-      page === 'run' ||
-      page === 'plaza' ||
-      page === 'arrival' ||
-      page === 'cafe',
+    () => atStart() || page === 'run' || page === 'plaza' || page === 'arrival' || page === 'cafe',
     game.chase,
     () => game.player.walking,
     () => page === 'cafe' || !!game.rest,
@@ -76,7 +71,13 @@ function play(game: Game) {
     dirty = true
     body.classList.remove('quiet')
     get('title').inert = next !== 'title'
-    nav.inert = ['help', 'sound', 'board'].includes(next)
+    nav.inert = ['help', 'sound', 'board', 'destinations'].includes(next)
+    if (next === 'run') {
+      const origin = starts[game.origin].name
+      progress.style.setProperty('--station', 100 * progressAt(mid.s, game.origin) + '%')
+      progress.style.setProperty('--progress', 100 * progressAt(game.player.s, game.origin) + '%')
+      progress.setAttribute('aria-description', origin + ' to village. Gondola at Midstation.')
+    }
     get('recover').hidden = game.phase !== 'run'
     get('pauseVillage').hidden = game.phase === 'plaza' || game.phase === 'cafe'
     midStop.hidden = next !== 'run' || !game.nearMidstation
@@ -93,6 +94,7 @@ function play(game: Game) {
       split.setAttribute('aria-label', finish ? 'Open run results' : 'Open trail map')
     }
     const focus = {
+      destinations: 'liftMidstation',
       paused: 'resume',
       help: 'closeHelp',
       sound: 'closeSound',
@@ -103,14 +105,14 @@ function play(game: Game) {
     actionLabel()
   }
   let firstPush = true
-  function start() {
+  function start(origin: Start = game.origin) {
     sound.wake()
     if (firstPush) {
       firstPush = false
       progress.classList.add('hint')
       setTimeout(() => progress.classList.remove('hint'), 3600)
     }
-    game.start()
+    game.start(origin)
     show('run')
   }
   function pause() {
@@ -134,7 +136,8 @@ function play(game: Game) {
       show(parent)
       return
     }
-    if (page === 'paused') resume()
+    if (page === 'destinations') show('plaza')
+    else if (page === 'paused') resume()
     else if (page === 'cafe') {
       game.leaveCafe()
       show('plaza')
@@ -186,7 +189,7 @@ function play(game: Game) {
       get('log').querySelector('h2')!.textContent = here.section
       get('daySum').textContent = metres(here.elevation) + ' elevation  ·  ' + here.progress + '% down'
       get('history').textContent =
-        game.gateCount + ' / ' + gates.length + ' gates   ·   ' + toTime(game.player.elapsed)
+        game.gateCount + ' / ' + game.gateTotal + ' gates   ·   ' + toTime(game.player.elapsed)
       get('lap').hidden = get('endMap').hidden = true
       return
     }
@@ -196,7 +199,7 @@ function play(game: Game) {
         '  ·  ' +
         metres(game.vertical) +
         ' vertical'
-      : end / 1000 + ' km  ·  1,175 m vertical'
+      : (end - peak) / 1000 + ' km  ·  1,325 m vertical'
     get('history').innerHTML = game.laps
       .slice()
       .reverse()
@@ -206,9 +209,9 @@ function play(game: Game) {
           game.laps.length > 1
             ? ` tabindex="0" role="button" aria-pressed="${i === 0}" data-index="${run - 1}"`
             : ''
-        const score = lap.gates.filter(Boolean).length + '/' + gates.length + ' gates'
+        const score = lap.gates.filter(Boolean).length + '/' + lap.gates.length + ' gates'
         const jump = '   ·   Jump height ' + (lap.highestJump ? lap.highestJump.toFixed(1) : '0') + ' m'
-        return `<article${select}><b>Run ${run}</b><p>${score}${jump}   ·   ${skiSpeed(lap.top)} km/h</p></article>`
+        return `<article${select}><b>Run ${run} · ${starts[lap.origin].name}</b><p>${score}${jump}   ·   ${skiSpeed(lap.top)} km/h</p></article>`
       })
       .join('')
     get('history').scrollTop = 0
@@ -257,7 +260,7 @@ function play(game: Game) {
     else if (page === 'plaza' && game.rest) label = game.rest.rising ? '' : 'Stand up'
     else if (page === 'plaza' && game.bench) label = game.bench.name
     else if (page === 'ride') label = 'Skip ride'
-    else if (page === 'summit') label = game.last ? 'Ski again' : 'Start ski'
+    else if (page === game.origin) label = game.last ? 'Ski again' : 'Start ski'
     else if (page === 'cafe') label = walking ? 'Back to village' : 'Back to skis'
     else if (stop) label = { board: 'Trail board', lift: 'Ride gondola', cafe: 'Take a seat' }[stop]
     else if (recover) label = 'Glide to plaza'
@@ -285,7 +288,7 @@ function play(game: Game) {
     })
   function act() {
     if (page === 'ride') skip()
-    else if (page === 'title' || page === 'summit') start()
+    else if (atStart()) start()
     else if (page === 'cafe') back()
     else if (page === 'plaza') {
       if (game.buildingSpot) {
@@ -307,13 +310,11 @@ function play(game: Game) {
         return
       }
       if (stop === 'board') panel('board')
+      else if (stop === 'lift') show('destinations')
       else {
-        if (stop === 'cafe') game.chase.orbit.reset()
+        game.chase.orbit.reset()
         game.visit(stop)
-        if (game.phase === 'ride' && game.chase.reduced) {
-          skip()
-          if (game.last) panel('board')
-        } else show(game.phase)
+        show(game.phase)
       }
     }
   }
@@ -348,7 +349,23 @@ function play(game: Game) {
     get('fullscreen').setAttribute('aria-label', text)
   })
 
-  on('ski', start)
+  on('ski', () => start('midstation'))
+  on('startSummit', () => start('summit'))
+  on('stayVillage', back)
+  const liftChoices = {
+    liftMidstation: 'midstation',
+    liftRoundhouse: 'roundhouse',
+    liftSummit: 'summit',
+  } as const satisfies Record<string, Start>
+  const liftButtons = [...Object.keys(liftChoices), 'stayVillage']
+  for (const [id, target] of Object.entries(liftChoices)) {
+    on(id, () => {
+      if (page !== 'destinations') return
+      sound.wake()
+      game.visit('lift', target)
+      depart()
+    })
+  }
   on('rideDown', () => {
     sound.wake()
     game.rideToVillage()
@@ -402,9 +419,9 @@ function play(game: Game) {
     if (page === 'paused') resume()
   }
   on('recover', recover)
-  on('restart', start)
+  on('restart', () => start())
   on('change', toStart)
-  on('lap', start)
+  on('lap', () => start())
   for (const id of ['trailMap', 'split', 'back', 'pauseMap', 'returnMap']) on(id, () => panel('board'))
   on('closeMap', back)
   on('controls', () => panel('help'))
@@ -451,6 +468,19 @@ function play(game: Game) {
       void fullscreen()
       return
     }
+    if (page === 'destinations') {
+      const selected = liftButtons.indexOf(document.activeElement?.id || '')
+      const move = ['ArrowDown', 'ArrowRight'].includes(k)
+        ? 1
+        : ['ArrowUp', 'ArrowLeft'].includes(k)
+          ? -1
+          : 0
+      if (move) {
+        e.preventDefault()
+        get(liftButtons[(selected + move + liftButtons.length) % liftButtons.length]).focus()
+      }
+      return
+    }
     if (page === 'help' || page === 'sound' || page === 'board' || page === 'done') return
     if (k === 'Backspace' && game.phase === 'run') {
       e.preventDefault()
@@ -465,7 +495,7 @@ function play(game: Game) {
       if (k === 'KeyP' || k === 'Space' || k === 'Enter') resume()
       return
     }
-    if (page === 'title' || page === 'summit') {
+    if (atStart()) {
       if (['Space', 'Enter', 'KeyW', 'ArrowUp'].includes(k)) {
         e.preventDefault()
         start()
@@ -558,7 +588,7 @@ function play(game: Game) {
     requestAnimationFrame(frame)
     if (document.hidden) return
     const raw = (now - last) * 0.001,
-      idle = page === 'title' || page === 'summit'
+      idle = atStart()
     const looking = idle && (game.chase.orbit.active || game.chase.zooming)
     const moving = idle && (looking || !game.chase.reduced)
     if (!dirty && !looking && !playing() && raw < (moving ? 0.032 : 0.1)) return
@@ -588,13 +618,13 @@ function play(game: Game) {
         if (midStop.hidden !== hideStop) midStop.hidden = hideStop
         const km = String(skiSpeed(game.player.speed))
         if (speed.textContent !== km) speed.textContent = km
-        progress.style.setProperty('--progress', (100 * Math.min(end, game.player.s)) / end + '%')
+        progress.style.setProperty('--progress', 100 * progressAt(game.player.s, game.origin) + '%')
         const jump = game.lastLanding >= game.lastFlag
         const showStat = game.player.elapsed - Math.max(game.lastLanding, game.lastFlag) < 1.5
         if (showStat) {
           const label = jump
             ? game.jumpMetres + ' m jump'
-            : game.gateCount + ' / ' + gates.length + ' gates'
+            : game.gateCount + ' / ' + game.gateTotal + ' gates'
           if (tally.textContent !== label) tally.textContent = label
         }
         tally.classList.toggle('passed', showStat)
