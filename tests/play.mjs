@@ -515,7 +515,7 @@ async function play() {
       await p.evaluate(() => {
         const g = window.alps.game,
           p = g.player
-        return [g.laps.length, p.x, p.s, p.speed, p.tuck, p.elapsed, g.valley.top.visible]
+        return [g.laps.length, p.x, p.s, p.speed, p.tuck, p.elapsed, g.valley.lodge.visible]
       }),
       [i, 0, 0, 0, 0, 0, true],
     )

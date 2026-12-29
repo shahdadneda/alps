@@ -140,6 +140,25 @@ try {
       await press('action')
       await screen('destinations')
       if (target === 'Midstation') {
+        // Wait for the menu's fade-in before checking the visible choices.
+        const menu = p.locator('#destinations')
+        await menu.evaluate(async (el) => {
+          await Promise.all(el.getAnimations().map((a) => a.finished))
+        })
+        assert.equal(await menu.evaluate((el) => getComputedStyle(el).opacity), '1')
+        for (const stop of ['Midstation', 'Roundhouse', 'Summit']) {
+          const choice = menu.getByRole('button', { name: stop, exact: true })
+          assert(await choice.isVisible())
+          const rect = await choice.boundingBox()
+          const { width, height } = p.viewportSize()
+          assert(
+            rect &&
+              rect.x >= 0 &&
+              rect.y >= 0 &&
+              rect.x + rect.width <= width &&
+              rect.y + rect.height <= height,
+          )
+        }
         await shot('destinations')
         if (mobile) await press('stayVillage')
         else await p.keyboard.press('Escape')
