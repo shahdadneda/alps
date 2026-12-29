@@ -191,28 +191,27 @@ export class Village extends T.Group {
     const gondola = terminal(l, false)
     gondola.position.x = cableX(dock)
     this.add(gondola)
-    // Low boarding platform below the uphill track. Steps face the square.
-    const booth = cableX(dock) - 2.45
-    a.box([booth - 1.46, 0.59, 4.64], [6.48, 1.2, 5.7], 0x5b6970)
-    a.box([booth - 1.46, 1.22, 4.64], [6.55, 0.141, 5.74], 0x849099)
-    a.box([booth - 1.46, 1.29, 7.33], [6.51, 0.041, 0.24], 0xf6bc28)
-    for (let j = 0; j < 7; j++) {
-      const x = booth - 4.81 - j * 0.34,
-        h = 1.19 - j * 0.173
-      a.box([x, h * 0.5, 5.91], [0.38, h, 3.16], 0x6a7476)
-      a.box([x, h + 0.015, 5.91], [0.39, 0.051, 3.16], j === 0 ? 0xffb625 : snow)
-    }
-    for (const k of [-1, 1]) {
-      const z = 5.91 + 1.535 * k
-      a.tube([booth - 4.72, 2.24, z], [booth - 7.09, 1.029, z], 0.041, 0.041, steel)
-      for (let j = 0; j < 3; j++)
-        a.tube(
-          [booth - 4.75 - j * 1.1, 0, z],
-          [booth - 4.75 - j * 1.1, 2.26 - j * 0.55, z],
-          0.045,
-          0.045,
-          steel,
-        )
+    // Boarding and arrival platforms, each on the door side of its cabin.
+    for (const side of [-1, 1]) {
+      const booth = cableX(dock) + side * 2.45
+      const platform = booth + side * 1.46
+      a.box([platform, 0.59, 4.64], [6.48, 1.2, 5.7], 0x5b6970)
+      a.box([platform, 1.22, 4.64], [6.55, 0.141, 5.74], 0x849099)
+      a.box([platform, 1.29, 7.33], [6.51, 0.041, 0.24], 0xf6bc28)
+      for (let j = 0; j < 7; j++) {
+        const x = booth + side * (4.81 + j * 0.34),
+          h = 1.19 - j * 0.173
+        a.box([x, h * 0.5, 5.91], [0.38, h, 3.16], 0x6a7476)
+        a.box([x, h + 0.015, 5.91], [0.39, 0.051, 3.16], j === 0 ? 0xffb625 : snow)
+      }
+      for (const k of [-1, 1]) {
+        const z = 5.91 + 1.535 * k
+        a.tube([booth + side * 4.72, 2.24, z], [booth + side * 7.09, 1.029, z], 0.041, 0.041, steel)
+        for (let j = 0; j < 3; j++) {
+          const x = booth + side * (4.75 + j * 1.1)
+          a.tube([x, 0, z], [x, 2.26 - j * 0.55, z], 0.045, 0.045, steel)
+        }
+      }
     }
     const fronts: [string, number, number, number, number, number, number, number][] = [
       ['CEDAR  CAFÉ', -21, -6.3, 0.105, 6, 2, 0xe6cd9a, 0x286152],

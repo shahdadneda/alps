@@ -2,11 +2,11 @@ import { type Control, Skier, step } from './skier'
 import { Whistler, end, gates, dock } from './whistler'
 import { walkTo, walkHeight, pastRings, monument, seats, snowman, type Seat } from './stroll'
 import { clamp, damp, mix, smooth } from './maths'
+import { downhill, uphill } from './lift'
 
 export type Phase = 'title' | 'run' | 'arrival' | 'plaza' | 'cafe' | 'ride' | 'summit' | 'done'
 export type Stop = 'cafe' | 'board' | 'lift'
 export const stops = { cafe: [-17, end + 74], board: [0, end + 71.3], lift: [24, end + 73] } as const
-export const rideLength = 14
 export type Track = [number, number][]
 export type Lap = {
   key: string
@@ -29,6 +29,7 @@ export class Day {
   readonly mountain = new Whistler()
   player = new Skier(this.mountain)
   phase: Phase = 'title'
+  trip = uphill
   laps: Lap[] = []
   clock = 0
   runoutTime = 0
@@ -160,6 +161,7 @@ export class Day {
     this.clock = 0
   }
   ready(title = false) {
+    this.trip = uphill
     this.player = new Skier(this.mountain)
     this.rest = undefined
     this.runoutTime = 0
@@ -174,6 +176,31 @@ export class Day {
     this.cooldown = this.footX = this.footS = 0
     this.destination = undefined
     this.enter(title ? 'title' : 'summit')
+  }
+  rideToVillage() {
+    if (this.phase !== 'title') return
+    this.ready()
+    this.trip = downhill
+    this.enter('ride')
+  }
+  completeRide() {
+    if (this.phase !== 'ride') return
+    if (this.trip === uphill) {
+      this.ready()
+      return
+    }
+    // Step off clear of the queue and face the square. This is a visit
+    // on foot, so there is no finish crossing, lap, elapsed time or track.
+    const p = this.player
+    p.x = 13.4
+    p.s = dock - 11.7
+    p.y = this.mountain.height(p.x, p.s) + walkHeight(p.x, p.s)
+    p.heading = -0.94
+    p.pitch = 0
+    p.walking = true
+    this.automatic = false
+    this.trip = uphill
+    this.enter('plaza')
   }
   start() {
     this.ready()
@@ -283,7 +310,7 @@ export class Day {
       if (this.rest) this.settle(input)
       else if (this.player.walking) this.walk(input)
       else this.glide(input)
-    } else if (this.phase === 'ride' && this.clock >= rideLength) this.ready()
+    } else if (this.phase === 'ride' && this.clock + 1e-9 >= this.trip.duration) this.completeRide()
   }
   private descend(input: Control) {
     const p = this.player,

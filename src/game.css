@@ -235,7 +235,7 @@ body[data-screen='title'] #title {
 }
 .start {
   position: absolute;
-  bottom: max(env(safe-area-inset-bottom), 6.1%);
+  bottom: max(env(safe-area-inset-bottom), 3.5%);
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -257,8 +257,38 @@ body[data-screen='title'] #title {
   font-weight: 800;
 }
 #ski {
+  white-space: nowrap;
   min-width: 155px;
   font-size: 19px;
+}
+.departures {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+#rideDown {
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: #fffaf1;
+  text-shadow:
+    0 1px 3px #141631,
+    0 0 7px #191231aa;
+}
+#rideDown svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.9;
+  filter: drop-shadow(0 1px 2px #141631);
+}
+@media (hover: hover) {
+  #rideDown:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
 }
 nav {
   display: flex;
@@ -627,8 +657,8 @@ body[data-screen='sound'] #soundMenu {
 }
 @media (max-aspect-ratio: 4/5) {
   .start {
-    bottom: max(5.5%, env(safe-area-inset-bottom));
-    gap: 18px;
+    bottom: max(2.6%, env(safe-area-inset-bottom));
+    gap: 14px;
   }
   h1 {
     width: min(61vw, 28vh);
@@ -649,6 +679,13 @@ body[data-screen='sound'] #soundMenu {
   }
   .choose strong {
     font-size: 17px;
+  }
+  .departures {
+    gap: 0;
+  }
+  #rideDown {
+    min-height: 40px;
+    font-size: 14px;
   }
   #ski {
     min-height: 42px;
@@ -779,7 +816,15 @@ body[data-screen='done'] .sheet {
 }
 @media (min-aspect-ratio: 1/1) and (max-height: 495px) {
   .start {
-    left: 65%;
+    left: min(65%, calc(100% - 165px - env(safe-area-inset-right)));
+    bottom: max(2%, env(safe-area-inset-bottom));
+  }
+  .departures {
+    flex-direction: row;
+    gap: 10px;
+  }
+  #ski {
+    padding: 0 14px;
   }
   .choose {
     gap: 0;
@@ -804,7 +849,7 @@ body[data-screen='done'] .sheet {
     width: min(56vw, 29vh);
   }
   .start {
-    bottom: max(env(safe-area-inset-bottom), 4%);
+    bottom: max(env(safe-area-inset-bottom), 1%);
   }
   #done h2 {
     font-size: 30px;
@@ -857,6 +902,10 @@ body:is(
   font-variant-numeric: tabular-nums;
   font-size: 21px;
   letter-spacing: -0.04em;
+}
+#place #split.map-only {
+  font-size: 15px;
+  letter-spacing: -0.02em;
 }
 #endDay,
 #returnMap {

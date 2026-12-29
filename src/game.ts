@@ -1,6 +1,5 @@
 import * as T from 'three'
 import { Day } from './day'
-import { liftTime } from './gondola'
 import { cableX, dock, floor } from './whistler'
 import { Light } from './light'
 import { step, type Control } from './skier'
@@ -109,6 +108,15 @@ export class Game extends Day {
     this.snow.reset()
     this.accumulator = 0
   }
+  override completeRide() {
+    const disembark = this.phase === 'ride'
+    super.completeRide()
+    if (disembark && this.phase === 'plaza') {
+      this.accumulator = 0
+      this.snow.reset()
+      this.chase.update(this.player, this.mountain, 0, this.time, false, true, true)
+    }
+  }
   override rejoin() {
     if (this.phase !== 'run') return
     super.rejoin()
@@ -156,8 +164,8 @@ export class Game extends Day {
       this.rider.pose(p, m, this.time, idle)
       this.outfit.sync()
     }
-    const s = phase === 'ride' ? liftTime(this.clock) : phase === 'done' ? dock - 37 : p.s
-    const x = phase === 'ride' ? cableX(s) : phase === 'done' ? 0 : p.x
+    const s = phase === 'ride' ? this.trip.position(this.clock) : phase === 'done' ? dock - 37 : p.s
+    const x = phase === 'ride' ? cableX(s) + this.trip.lane * 2.45 : phase === 'done' ? 0 : p.x
     const village = phase === 'plaza' || phase === 'cafe'
     const refresh =
       !village ||

@@ -286,10 +286,10 @@ export class Carvers extends T.Group {
     return this.m.line(s) + (k ? this.m.branch(s) + 4 : -4) + Math.sin(0.092 * s + 2 * k) * 3.68
   }
   update(day: Day) {
-    this.visible = day.phase === 'ride' && day.clock >= 4.6 && day.clock < 10.1
+    this.visible = day.phase === 'ride' && day.clock >= day.trip.crossing && day.clock < day.trip.approach
     if (!this.visible) return
     this.skiers.forEach((guest, k) => {
-      const s = 1731 + 14.5 * k + (day.clock - 4.6) * 16.8
+      const s = 1731 + 14.5 * k + (day.clock - day.trip.crossing) * 16.8
       const x = this.path(k, s)
       const turn = Math.atan((this.path(k, s + 1) - this.path(k, s - 1)) * 0.5)
       guest.act(x, this.m.height(x, s), -s, Math.PI - turn, 0, 0, 0.66)
@@ -516,7 +516,7 @@ export class People extends T.Group {
     const v = this.visitors,
       sin = Math.sin
     this.photos.update(day, t)
-    const boarding = day.phase === 'ride' ? day.clock : 1.8
+    const boarding = day.phase === 'ride' && day.trip.lane === -1 ? day.clock : 1.8
     const up = smooth(0, 0.68, boarding),
       away = smooth(0.98, 2.35, boarding)
     const wave = away * (0.84 + 0.143 * sin(t * 4))

@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Day, idleInput, rideLength, stops, type Stop } from '../src/day'
+import { Day, idleInput, stops, type Stop } from '../src/day'
 import { end, floor } from '../src/whistler'
+import { downhill, uphill } from '../src/lift'
 import { step, type Control } from '../src/skier'
 import { clamp } from '../src/maths'
 
@@ -36,6 +37,26 @@ function to(d: Day, place: Stop) {
   assert.equal(d.travelling, undefined)
   assert.equal(d.player.speed, 0)
 }
+
+test('a tuck gains speed from the push without changing the line or defeating the brakes', () => {
+  const d = new Day()
+  d.start()
+  advance(d, 1)
+  const launch = d.player.speed
+  advance(d, 5)
+  const upright = d.player
+  d.start()
+  advance(d, 1, { tuck: 1 })
+  const p = d.player
+  assert(p.speed > launch + 0.8 && p.speed < launch + 2)
+  advance(d, 5, { tuck: 1 })
+  assert(p.speed > upright.speed * 1.1 && p.speed < upright.speed * 1.25)
+  assert(p.s > upright.s + 5)
+  assert.equal(p.heading, upright.heading)
+  assert.equal(p.x, upright.x)
+  advance(d, 3, { tuck: 1, brake: 1 })
+  assert.equal(p.speed, 0)
+})
 
 test('both routes accept manual key taps and analogue turns with or without tuck', () => {
   const day = new Day()
@@ -131,8 +152,8 @@ test('full and skipped returns agree, retries keep the log, a new day starts cle
     d.visit('lift')
     assert.equal(d.phase, 'ride')
     advance(d, 0.1)
-    if (i % 2 === 0) d.ready()
-    else advance(d, rideLength)
+    if (i % 2 === 0) d.completeRide()
+    else advance(d, d.trip.duration)
     assert.equal(d.phase, 'summit')
     advance(d, 3, { turn: 1, jump: true, tuck: 1 })
     const p = d.player
@@ -150,6 +171,47 @@ test('full and skipped returns agree, retries keep the log, a new day starts cle
   assert.equal(d.vertical, 0)
   assert.equal(d.phase, 'title')
   assert.equal(d.last, undefined)
+})
+
+test('the village ride and its shortcuts lead to the same walk, return and first timed descent', () => {
+  const d = new Day()
+  for (const skip of [0, downhill.crossing + 1, downhill.approach + 1, downhill.duration]) {
+    d.newDay()
+    d.rideToVillage()
+    assert.equal(d.phase, 'ride')
+    assert.equal(d.trip, downhill)
+    advance(d, skip, { tuck: 1, turn: 1 })
+    if (skip < downhill.duration) {
+      assert.equal(d.phase, 'ride')
+      d.completeRide()
+    }
+    assert.equal(d.phase, 'plaza')
+    const p = d.player
+    const spawn = [p.x, p.y, p.s, p.heading]
+    advance(d, 1)
+    assert.deepEqual([p.x, p.y, p.s, p.heading], spawn)
+    assert(p.walking && d.canChange && !d.nearby)
+    assert.equal(p.y, floor)
+    assert.deepEqual([p.elapsed, p.speed, d.vertical, d.gateCount, d.laps.length], [0, 0, 0, 0, 0])
+    d.finish()
+    assert.equal(d.phase, 'plaza')
+    advance(d, 1.6, { turn: 1, look: p.heading })
+    assert.equal(d.nearby, 'lift')
+    d.visit('lift')
+    assert.equal(d.trip, uphill)
+    advance(d, uphill.duration)
+    assert.equal(d.phase, 'summit')
+    assert(!d.player.walking)
+    assert.equal(d.player.s, 0)
+    assert.equal(d.last, undefined)
+  }
+  d.start()
+  d.rideToVillage()
+  d.completeRide()
+  assert.equal(d.phase, 'run')
+  assert.equal(run(d, false, false, 1), 0)
+  assert.equal(d.laps.length, 1)
+  assert.equal(d.vertical, 1175)
 })
 
 test('bumping the station corner cannot displace the skier farther than one step', () => {

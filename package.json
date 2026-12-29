@@ -9,6 +9,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "test": "tsx --test tests/*.test.ts",
     "check:browser": "node tests/play.mjs",
+    "check:gondola": "node tests/gondola.mjs",
     "check:village": "node tests/village.mjs",
     "check:plaza": "node tests/plaza.mjs",
     "check:trees": "node tests/approach.mjs",

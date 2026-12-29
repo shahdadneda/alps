@@ -8,7 +8,7 @@ import { Shape, type Point } from './shape'
 import { random } from './maths'
 import { Mountain } from './mountain'
 import { Whistler, end, returnViews, signS } from './whistler'
-import { Gondola, liftTime } from './gondola'
+import { Gondola } from './gondola'
 import { summit, steel, timber, snow } from './lodge'
 import { Cartography, sign, honey, moss, navy } from './signs'
 import { Village } from './village'
@@ -237,7 +237,7 @@ export class Valley extends T.Group {
   }
   update(day: Day, t: number, pixels: number, cam: T.PerspectiveCamera, lightSpace: T.Matrix4) {
     const { phase, player: p } = day
-    const s = phase === 'ride' ? liftTime(day.clock) : phase === 'done' ? end + 73 : p.s
+    const s = phase === 'ride' ? day.trip.position(day.clock) : phase === 'done' ? end + 73 : p.s
     const around = s > end - 70 || phase === 'ride' || s < 32
     this.places.focus(s)
     this.strip.move(s, around)

@@ -153,8 +153,14 @@ export class Skier {
     const slope = side * dx + down * ds
     const flat = 1 / sqrt(1 + slope * slope)
     if (run) {
-      const drag =
-        (0.00485 - 0.00178 * this.tuck - (manual ? 0.00034 * (1 - this.tuck) : 0)) * this.speed * this.speed
+      // A tucked push helps out of the start. Once clear of the poles the
+      // extra speed comes from a lower drag area, with no added thrust.
+      const tuck = manual ? this.tuck * (1 - this.brake) : 0
+      // A hard carve opens the stance, reducing the benefit of a tuck.
+      const streamlined = tuck * (1 - 0.45 * this.edge ** 2)
+      const dragArea = manual ? mix(0.00451, 0.00278, streamlined) : 0.00485 - 0.00178 * this.tuck
+      const drag = dragArea * this.speed * this.speed
+      const push = this.push * (4.1 + 2.6 * tuck * smooth(16, 9, this.speed))
       const cut = manual
         ? this.edge ** 2 * (0.26 + 0.022 * this.speed) +
           abs(this.skid) * this.speed * 0.37 +
@@ -167,8 +173,7 @@ export class Skier {
       // Push out of a stalled traverse. The brake can hold a full stop.
       const skate = (1 - smooth(1, 6, this.speed)) * (4.6 + this.recovery * 3.3)
       this.speed = clamp(
-        this.speed +
-          (force + skate * (1 - this.brake) - this.brake * (9.5 + 0.41 * this.speed) + this.push * 4.1) * h,
+        this.speed + (force + skate * (1 - this.brake) - this.brake * (9.5 + 0.41 * this.speed) + push) * h,
         0,
         38,
       )

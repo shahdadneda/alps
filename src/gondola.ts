@@ -7,14 +7,6 @@ import type { Day } from './day'
 import { cabin, ridingCabin } from './cabin'
 const steel = 0x263947,
   white = 0xfbf7e6
-export function liftTime(t: number) {
-  if (t < 4.6) {
-    const u = Math.max(0, t - 1.04)
-    return dock - 6.1 - (u < 1.2 ? u * u * 3.5 : 8.4 * (u - 0.6))
-  }
-  if (t < 10.1) return 1720 - (t - 4.6) * 6.38
-  return 29 - (t - 10.1) * 7.23
-}
 
 export class Gondola extends T.Group {
   private spans: Point[] = []
@@ -31,7 +23,7 @@ export class Gondola extends T.Group {
     this.spans = route.map((s, i) => [
       s,
       i === 0
-        ? 4.95
+        ? 5.1
         : s === dock
           ? floor + 4.64
           : m.height(cableX(s), s) +
@@ -126,18 +118,20 @@ export class Gondola extends T.Group {
   tick(day: Day, time: number, focus: number, passes: readonly T.Frustum[]) {
     const ride = day.phase === 'ride',
       t = day.clock,
-      s = liftTime(t)
+      trip = day.trip
     this.occupied.visible = ride
     if (ride) {
-      this.cabinPosition.set(cableX(s) - 2.45, this.at(s), -s)
+      this.cabinPosition.set(cableX(focus) + trip.lane * 2.45, this.at(focus), -focus)
       this.occupied.position.copy(this.cabinPosition)
-      this.occupied.rotation.z = Math.sin(time * 2.08) * 0.017
+      const down = trip.lane === 1
+      this.occupied.rotation.set(0, down ? Math.PI : 0, Math.sin(time * 2.08) * 0.017)
       // The pair comes up and over the lip, then settles in the basket.
-      const loading = 1 - smooth(0.02, 0.65, t),
-        drop = 1 - smooth(0.36, 0.94, t)
+      const loading = down ? 0 : 1 - smooth(0.02, 0.65, t),
+        drop = down ? 0 : 1 - smooth(0.36, 0.94, t)
       this.skis.position.set(-1.53 - 0.94 * loading, -2.41 + 0.71 * drop, 0.54 - 0.8 * loading)
       this.skis.rotation.z = 0.044 + 0.39 * loading
-      const gap = 0.62 * (1 - smooth(0.63, 1.37, t))
+      const doorTime = down ? Math.min(t, trip.duration - t) : t
+      const gap = 0.62 * (1 - smooth(0.63, 1.37, doorTime))
       for (const [i, d] of this.doors.entries()) {
         d.position.set(-1.373, -2.351, (i * 2 - 1) * (0.366 + gap * 0.822))
         d.scale.z = 1 - gap * 0.49
@@ -150,7 +144,7 @@ export class Gondola extends T.Group {
       for (let i = 0; i < count; i++) {
         const z =
           lineTop + ((time * 5.64 * k + span * 100 + (i * span) / count + (k === 1 ? 26 : 51)) % span)
-        if (Math.abs(z - focus) > 750 || (ride && k === -1 && Math.abs(z - s) < 35)) continue
+        if (Math.abs(z - focus) > 750 || (ride && k === trip.lane && Math.abs(z - focus) < 35)) continue
         const x = cableX(z) + k * 2.45,
           y = this.at(z)
         this.bounds.center.set(x, y - 1.97, -z)

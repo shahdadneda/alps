@@ -1,0 +1,40 @@
+import { dock, lineTop } from './whistler'
+
+// Each cut follows the cabin at cable speed rather than fast-forwarding
+// across the valley. Both sides of the lift use the same station easing.
+export interface Journey {
+  lane: -1 | 1
+  crossing: number
+  approach: number
+  duration: number
+  position(seconds: number): number
+}
+
+function station(t: number) {
+  const u = Math.max(0, t - 1.04)
+  return 6.1 + (u < 1.2 ? u * u * 3.5 : 8.4 * (u - 0.6))
+}
+
+export const uphill: Journey = {
+  lane: -1,
+  crossing: 4.6,
+  approach: 10.1,
+  duration: 14,
+  position(t) {
+    if (t < this.crossing) return dock - station(t)
+    if (t < this.approach) return 1720 - (t - this.crossing) * 6.38
+    return 29 - (t - this.approach) * 7.23
+  },
+}
+
+export const downhill: Journey = {
+  lane: 1,
+  crossing: 3.85,
+  approach: 7.9,
+  duration: 12.5,
+  position(t) {
+    if (t < this.crossing) return lineTop + station(t)
+    if (t < this.approach) return 1686 + (t - this.crossing) * 6.38
+    return dock - station(this.duration - t)
+  },
+}

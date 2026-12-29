@@ -79,7 +79,15 @@ function play(game: Game) {
     get('recover').hidden = game.phase !== 'run'
     get('pauseEnd').hidden = !game.last
     get('change').hidden = !!game.last
-    get('restart').textContent = game.phase === 'run' ? 'Restart run' : 'Ski again'
+    const visiting = !game.last && ['plaza', 'cafe', 'ride'].includes(game.phase)
+    get('restart').textContent = game.phase === 'run' ? 'Restart run' : visiting ? 'Start ski' : 'Ski again'
+    get('endDay').textContent = visiting ? 'Back to start' : 'Finish day'
+    if (next === 'plaza' || next === 'arrival') {
+      const split = get('split')
+      split.classList.toggle('map-only', !game.last)
+      split.textContent = game.last ? toTime(game.last.seconds) + '  ↗' : 'Trail map'
+      split.setAttribute('aria-label', game.last ? 'Open run results' : 'Open trail map')
+    }
     const focus = {
       paused: 'resume',
       help: 'closeHelp',
@@ -133,8 +141,12 @@ function play(game: Game) {
     else if (playing()) pause()
   }
   function skip() {
-    game.ready()
-    show('summit')
+    game.completeRide()
+    show(game.phase)
+  }
+  function toStart() {
+    game.ready(true)
+    show('title')
   }
   function finish() {
     if (!game.last) return
@@ -227,7 +239,7 @@ function play(game: Game) {
     else if (page === 'plaza' && game.rest) label = game.rest.rising ? '' : 'Stand up'
     else if (page === 'plaza' && game.bench) label = game.bench.name
     else if (page === 'ride') label = 'Skip ride'
-    else if (page === 'summit') label = 'Ski again'
+    else if (page === 'summit') label = game.last ? 'Ski again' : 'Start ski'
     else if (page === 'cafe') label = walking ? 'Back to village' : 'Back to skis'
     else if (stop) label = { board: 'Trail board', lift: 'Ride gondola', cafe: 'Take a seat' }[stop]
     else if (recover) label = 'Glide to plaza'
@@ -282,7 +294,7 @@ function play(game: Game) {
         game.visit(stop)
         if (game.phase === 'ride' && game.chase.reduced) {
           skip()
-          panel('board')
+          if (game.last) panel('board')
         } else show(game.phase)
       }
     }
@@ -319,6 +331,12 @@ function play(game: Game) {
   })
 
   on('ski', start)
+  on('rideDown', () => {
+    sound.wake()
+    game.rideToVillage()
+    if (game.chase.reduced) game.completeRide()
+    show(game.phase)
+  })
   on('action', act)
   on('photo', () => {
     game.photograph()
@@ -342,7 +360,7 @@ function play(game: Game) {
     show('title')
   })
   on('endMap', finish)
-  on('endDay', finish)
+  on('endDay', () => (game.last ? finish() : toStart()))
   on('pauseEnd', finish)
   on('pause', pause)
   on('resume', resume)
@@ -353,10 +371,7 @@ function play(game: Game) {
   }
   on('recover', recover)
   on('restart', start)
-  on('change', () => {
-    game.ready(true)
-    show('title')
-  })
+  on('change', toStart)
   on('lap', start)
   for (const id of ['trailMap', 'split', 'back', 'pauseMap', 'returnMap']) on(id, () => panel('board'))
   on('closeMap', back)
@@ -527,7 +542,6 @@ function play(game: Game) {
           const old = best.get(lap.key) ?? read(key, Infinity)
           if (lap.seconds < old) save(key, lap.seconds)
           best.set(lap.key, Math.min(old, lap.seconds))
-          get('split').textContent = toTime(lap.seconds) + '  ↗'
         }
         show(game.phase)
       }
@@ -548,8 +562,9 @@ function play(game: Game) {
       if (page === 'plaza' || page === 'cafe') actionLabel()
       if (page === 'ride') {
         const t = game.clock
+        const { crossing, approach, duration } = game.trip
         get('shade').style.opacity = String(
-          1 - smooth(0, 0.255, Math.min(Math.abs(t - 4.6), Math.abs(t - 10.1), 14 - t)),
+          1 - smooth(0, 0.255, Math.min(Math.abs(t - crossing), Math.abs(t - approach), duration - t)),
         )
       }
     }
@@ -560,6 +575,7 @@ function play(game: Game) {
       game.clock,
       game.lastFlag,
       game.sip,
+      game.trip,
     )
     if (dirty || playing() || moving) {
       game.draw(playing() || idle ? dt : 0)

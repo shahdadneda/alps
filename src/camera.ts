@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { clamp, damp, mix, smooth } from './maths'
 import type { Day } from './day'
-import { liftTime, type Gondola } from './gondola'
+import type { Gondola } from './gondola'
 import { cableX, dock, floor } from './whistler'
 import type { Mountain } from './mountain'
 import { boomClearance } from './stroll'
@@ -259,10 +259,48 @@ export class Chase {
       e.rotation.y -= this.orbit.yaw
       e.rotation.x = clamp(e.rotation.x - this.orbit.tilt, -1.12, 0.57)
     } else if (phase === 'ride') {
-      const s = liftTime(clock),
-        x = cableX(s) - 2.45,
+      const { trip } = day
+      const s = trip.position(clock),
+        x = cableX(s) + trip.lane * 2.45,
         y = lift.at(s)
-      if (clock < 4.6) {
+      if (trip.lane === 1) {
+        if (clock < trip.crossing) {
+          // Follow the doors out from under the roof at Roundhouse.
+          const away = smooth(0.82, trip.crossing + 0.5, clock)
+          shot(
+            x + 5.4 + 4 * away + portrait * 2.85,
+            y - 1.5 + 2.8 * away,
+            s + 6.7 - away * 3.7,
+            x - 0.6,
+            y - 2.15,
+            s,
+            55 + 13 * portrait,
+          )
+        } else if (clock < trip.approach) {
+          // Look down through the saddle toward the skiers on the fork.
+          shot(
+            x + 5.2,
+            y + 3.8,
+            s - 13.7 - portrait * 3,
+            x - 12.8 + 5.9 * portrait,
+            y - 12.3,
+            s + 16.3,
+            56 + 17 * portrait,
+          )
+        } else {
+          // The lit storefronts fill the view as the car slows at the platform.
+          const docked = smooth(trip.approach, trip.duration - 0.5, clock)
+          shot(
+            x + 4.25 + 0.36 * docked,
+            y + 3.2 - 4.3 * docked,
+            s - 12.4 + 4.7 * docked - portrait * 1.4,
+            x - 4.8 + 3.4 * docked + 3.6 * portrait * (1 - docked),
+            y - 2.5,
+            s + 2,
+            59 + 15 * portrait,
+          )
+        }
+      } else if (clock < trip.crossing) {
         const liftOff = smooth(1, 4.9, clock)
         shot(
           x - 6.23 - portrait * 3.1 - liftOff * 4.75,
@@ -273,7 +311,7 @@ export class Chase {
           s + 0.65,
           58 + portrait * 9 - liftOff,
         )
-      } else if (clock < 10.1)
+      } else if (clock < trip.approach)
         shot(
           x - 1.4,
           y + 3.75,

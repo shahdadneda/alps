@@ -2,6 +2,7 @@ import { clamp, random, smooth } from './maths'
 import { fire } from './stroll'
 import { cableX, dock } from './whistler'
 import type { Skier } from './skier'
+import type { Journey } from './lift'
 
 export function read(key: string, fallback: number) {
   try {
@@ -196,8 +197,9 @@ export class Sound {
     mode: 'active' | 'summit' | 'pause',
     phase: string,
     elapsed: number,
-    lastGate = -Infinity,
-    sip = 0,
+    lastGate: number,
+    sip: number,
+    trip: Journey,
   ) {
     const mix = this.mix
     if (!mix) return
@@ -259,8 +261,9 @@ export class Sound {
     level(mix.trees.pan.pan, p.pan, 0.046)
     level(mix.trees.filter.frequency, 378 + spd * 502 + p.rush * 290)
     const ride = phase === 'ride'
+    const villageTime = trip.lane === 1 ? trip.duration - elapsed : elapsed
     const plaza = ride
-      ? 1 - smooth(0.4, 4.6, elapsed)
+      ? 1 - smooth(0.4, 4.6, villageTime)
       : phase === 'done'
         ? 1
         : smooth(dock - 212, dock - 12, p.s)
@@ -292,7 +295,7 @@ export class Sound {
       }
     }
     this.cup = served
-    const dx = cableX(p.s) - p.x
+    const dx = ride ? 0 : cableX(p.s) - p.x
     const proximity = ride ? 0.83 : (1 - smooth(3, 52, Math.abs(dx))) * (0.28 + 0.44 * plaza)
     const wheels = Math.pow(Math.max(0, Math.sin(13.1 * now)), 6)
     level(mix.rail.gain.gain, proximity * (0.33 + 0.17 * wheels), 0.041)

@@ -5,8 +5,8 @@ import { Day, idleInput } from '../src/day'
 import { PoseBatch } from '../src/pose-batch'
 import { Rider } from '../src/rider'
 import { cabin } from '../src/cabin'
-import { liftTime } from '../src/gondola'
-import { lips, cableX, summitBoard } from '../src/whistler'
+import { downhill, uphill } from '../src/lift'
+import { lips, cableX, summitBoard, dock, lineTop } from '../src/whistler'
 import { skiSpeed, snowTime } from '../src/speed'
 import { clamp } from '../src/maths'
 
@@ -100,6 +100,25 @@ test('the resort speed display is monotonic, consistent in a tuck and bounded', 
   for (let v = 0; v < 55; v += 0.03) assert(skiSpeed(v) <= skiSpeed(v + 0.03) && skiSpeed(v) <= 100)
 })
 
+test('both rides stay on the cable, travel in their lane and only cut at the two fades', () => {
+  for (const trip of [uphill, downhill]) {
+    const cuts = []
+    let previous = trip.position(0)
+    for (let i = 1; i <= trip.duration * 120; i++) {
+      const s = trip.position(i / 120)
+      assert(s >= lineTop && s <= dock)
+      const distance = (s - previous) * trip.lane
+      assert(distance >= 0)
+      if (distance > 9 / 120) cuts.push(i / 120)
+      previous = s
+    }
+    assert.deepEqual(cuts, [trip.crossing, trip.approach])
+  }
+  assert(downhill.position(0) < 0)
+  assert.equal(downhill.position(downhill.duration), uphill.position(0))
+  assert.equal(downhill.position(downhill.duration - 1), uphill.position(0))
+})
+
 test('cabins have continuous rounded shells, separate glazing and ample basket clearance at the summit sign', () => {
   const car = cabin(true),
     fleet = cabin()
@@ -120,7 +139,7 @@ test('cabins have continuous rounded shells, separate glazing and ample basket c
   let closest = Infinity,
     samples = 0
   for (let frame = 1212; frame <= 1680; frame++) {
-    const z = liftTime(frame / 120)
+    const z = uphill.position(frame / 120)
     if (Math.abs(z - s) > 1.5) continue
     // Include the full outside basket and worst case cabin sway.
     const left = cableX(z) - 2.45 + bounds.min.x - 0.017 * Math.abs(bounds.min.y)
