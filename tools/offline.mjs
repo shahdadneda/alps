@@ -19,7 +19,7 @@ const js = outputFiles.find((o) => o.path.endsWith('.js')).text
 const css = outputFiles.find((o) => o.path.endsWith('.css')).text
 const notices = await readFile('public/THIRD-PARTY.txt', 'utf8')
 let html = (await readFile('index.html', 'utf8'))
-  .replace(/<link rel="preload"[^>]*>/g, '')
+  .replace(/<link\s+rel="preload"[^>]*>/g, '')
   .replace('</head>', () => '<style>' + css + '</style></head>')
   .replace(
     /<script[^>]+src="\/src\/main.ts"[^>]*><\/script>/,
@@ -33,6 +33,7 @@ for (const [file, mime] of [
   ['audio/powder.mp3', 'audio/mpeg'],
   ['audio/square.mp3', 'audio/mpeg'],
   ['range.webp', 'image/webp'],
+  ['range-mobile.webp', 'image/webp'],
 ]) {
   assert(html.includes('./' + file), 'Unresolved ' + file)
   const asset = await readFile('public/' + file)

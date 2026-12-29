@@ -45,6 +45,28 @@ async function capture(p, name) {
   await p.screenshot({ path: output + '/' + name + '.jpg', quality: 94, scale: 'css' })
 }
 
+// Use the live renderer, including the shadow pass, at the Midstation title.
+// A phone-size window with a mouse must keep the desktop settings.
+async function checkDisplay(p, mobile) {
+  const stats = await p.evaluate(() => {
+    const { renderer, light } = window.alps.game
+    const { width, height } = renderer.domElement
+    return {
+      width,
+      height,
+      shadow: light.ground.uniforms.lightDepth.value.image.width,
+      panorama: light.sky.material.uniforms.range.value.image.width,
+      triangles: renderer.info.render.triangles,
+    }
+  })
+  assert.equal(stats.panorama, mobile ? 4096 : 8192)
+  assert.equal(stats.shadow, mobile ? 1024 : 2048)
+  if (mobile) {
+    assert(stats.width * stats.height < 655000)
+    assert(stats.triangles > 0 && stats.triangles < 700000)
+  }
+}
+
 // Advance the same simulation for the long intervals between stops. The
 // steering and interaction checks use real keyboard, pointer and touch input.
 async function skiTo(p, s, glade = false) {
@@ -249,7 +271,7 @@ async function stroll(p) {
 // Hold only the local mountain texture. The load screen otherwise passes
 // too quickly to check layout or the author credit on a warm cache.
 async function loading() {
-  const p = await browser.newPage({ viewport: { width: 1024, height: 710 } })
+  const p = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 })
   let release
   const ready = new Promise((resolve) => {
     release = resolve
@@ -273,10 +295,12 @@ async function loading() {
     release()
   }
   await screen(p, 'title')
+  await checkDisplay(p, false)
   await p.close()
 }
 async function play() {
   const p = await make({ viewport: { width: 1440, height: 932 }, deviceScaleFactor: 2 })
+  await checkDisplay(p, false)
   const keys = p.keyboard
   await capture(p, 'summit')
   assert.equal(await p.locator('#light, #lightName, #measure').count(), 0)
@@ -591,6 +615,7 @@ async function touch() {
     true,
   )
   assert(await p.evaluate(() => window.alps.game.chase.reduced))
+  await checkDisplay(p, true)
   await capture(p, 'phone')
   assert(await p.evaluate(() => alps.game.light.dusk.value === 1))
   await capture(p, 'evening-phone')

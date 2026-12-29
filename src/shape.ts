@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { mobile } from './display'
 
 export type Point = [number, number, number]
 // Small static light sources carried along with the batched architecture.
@@ -91,6 +92,12 @@ export class Shape {
   }
   ball(p: Point, r: Point, paint: Tint, n = 10, k = 6) {
     if (Array.isArray(paint) && paint[0] > 1.8) this.bulbs.push([...p, r[0] > 0.15 ? 2 : 1])
+    // Small rounded details repeat across the village and the ski crowds.
+    // Keep their smooth normals, centres and the associated lights.
+    if (mobile && Math.max(...r) < 0.32) {
+      n = Math.min(n, 8)
+      k = Math.min(k, 4)
+    }
     const rings: [number, number, number][] = []
     for (let j = 0; j <= k; j++) {
       const t = (j / k - 0.5) * Math.PI,
@@ -100,6 +107,7 @@ export class Shape {
     return this.profile(p, rings, paint, n)
   }
   tube(a: Point, b: Point, r: number, R: number, paint: Tint, sides = 8) {
+    if (mobile && Math.max(r, R) < 0.125) sides = Math.min(sides, 5)
     const d = vec(b).sub(vec(a)).normalize()
     const ref = Math.abs(d.y) > 0.95 ? new T.Vector3(0, 0, 1) : up
     const x = ref.clone().cross(d).normalize(),

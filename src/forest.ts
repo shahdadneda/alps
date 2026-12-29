@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { mobile } from './display'
 import { random } from './maths'
 import type { Mountain, Prop } from './mountain'
 
@@ -17,7 +18,7 @@ function alpineFir(seed: number) {
   const width = 0.146 + r() * 0.062,
     lean = (r() - 0.5) * 0.104
   const lift = 0.092 + r() * 0.115,
-    tiers = 11 + (seed % 4)
+    tiers = mobile ? 8 + (seed % 2) : 11 + (seed % 4)
   const cap = 0.76 + 0.24 * r(),
     density = 0.78 + 0.22 * r()
   for (let i = 0; i < 7; i++) {
@@ -31,7 +32,7 @@ function alpineFir(seed: number) {
     const y = lift + (1 - lift) * u
     const scale = (1 - u) ** 0.764
     const base = width * scale * (0.83 + 0.24 * r()) * (j === 0 ? 0.86 : 1)
-    const count = (j === tiers - 1 ? 5 : 7) + Math.floor(r() * 3)
+    const count = (j === tiers - 1 ? 5 : mobile ? 6 : 7) + Math.floor(r() * 3)
     const start = r() * Math.PI * 2
     for (let k = 0; k < count; k++) {
       const a = start + ((k + r() * 0.4) * Math.PI * 2) / count
@@ -56,6 +57,17 @@ function alpineFir(seed: number) {
       const tip = j === tiers - 1 ? 1.015 - h : 0.024 + 0.035 * r()
       const root = v(0, 0, tip, snow * 0.64, 0.84)
       const middle = v(0.54, 0, thick * 0.98, snow, 1.23)
+      if (mobile) {
+        // Keep a lit ridge and dark underside on every bough, without
+        // the small lobes and individual needle sprays of the full mesh.
+        const left = v(0.45, 0.36, thick * 0.28, snow * 0.8, 0.89)
+        const right = v(0.45, -0.36, thick * 0.28, snow * 0.8, 0.89)
+        const end = v(1.04, 0, -thick * 0.4, snow * 0.68, 1.08)
+        const underside = v(0.35, 0, -thick * 1.42, 0.02, 0.64)
+        tri.push(root, left, middle, root, middle, right, middle, left, end, middle, end, right)
+        tri.push(underside, end, left, underside, right, end)
+        continue
+      }
       const lobe = v(0.914, 0, thick * 0.41, snow * 0.98, 1.15)
       const L = v(0.38, 0.343, thick * 0.32, snow * 0.77, 0.89)
       const R = v(0.38, -0.34, thick * 0.32, snow * 0.77, 0.89)
@@ -148,7 +160,8 @@ function fir(seed: number, grove: number) {
     lean = (r() - 0.5) * 0.087
   const snow = 0.78 + r() * 0.19,
     scale = 0.82 + r() * 0.17
-  const tiers = grove ? 7 + (seed % 2) : 6
+  const tiers = mobile ? (grove ? 5 : 3) : grove ? 7 + (seed % 2) : 6
+  const k = mobile ? (grove ? 6 : 4) : grove ? 12 : 5
   const lift = 0.064 + r() * 0.093
   // The other two woodland models are seen in their thousands. Index
   // each tier around a common spine, including the underside of the skirt.
@@ -174,7 +187,6 @@ function fir(seed: number, grove: number) {
       tint = scale * (0.8 + 0.22 * h)
     const peak = vertex(0, j === tiers - 1 ? 1.015 : base + 0.014 + 1 / tiers, 0, snow, 0.92 * tint)
     const lower = vertex(0, !grove && !j ? -0.055 : base - 0.093, 0, 0.01, 0.45 * tint)
-    const k = grove ? 12 : 5
     const ring: number[] = [],
       fringe: number[] = []
     for (let i = 0; i < k; i++) {

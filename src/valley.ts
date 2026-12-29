@@ -7,7 +7,8 @@ import { Air } from './air'
 import { Shape, type Point } from './shape'
 import { random } from './maths'
 import { Mountain } from './mountain'
-import { Whistler, end, returnViews, signS } from './whistler'
+import { Whistler, end, returnViews, signS, starts } from './whistler'
+import { mobile } from './display'
 import { Gondola } from './gondola'
 import { roundhouse, summitRidge, steel, timber, snow } from './lodge'
 import { Cartography, sign, honey, moss, navy } from './signs'
@@ -177,7 +178,9 @@ export class Valley extends T.Group {
     this.map = new Cartography(m)
     this.cable = new Gondola(m, l)
     // Retain the Roundhouse, glade and plaza sightlines for instant cuts.
-    this.strip = new Terrain(m, l.ground, returnViews)
+    // On phones build the first view directly. The lift views can use the
+    // existing incremental preparation instead of blocking the title.
+    this.strip = new Terrain(m, l.ground, returnViews, mobile ? starts.midstation.s : 0)
     this.air = new Air(m, l.dusk)
     this.forest = new Forest(m, l.tree)
     this.places = new Landmarks(m, l)

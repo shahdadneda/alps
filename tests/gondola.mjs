@@ -30,6 +30,11 @@ try {
       reducedMotion: mobile ? 'reduce' : 'no-preference',
     })
     const problems = []
+    const panoramas = new Set()
+    p.on('request', (request) => {
+      const file = new URL(request.url()).pathname.split('/').pop()
+      if (file === 'range.webp' || file === 'range-mobile.webp') panoramas.add(file)
+    })
     p.setDefaultTimeout(25000)
     p.on('pageerror', (e) => problems.push(e.message))
     p.on('console', (e) => {
@@ -43,6 +48,7 @@ try {
     if (offline) await p.context().setOffline(true)
     await p.goto(url || server.resolvedUrls.local[0])
     await screen('title')
+    if (!offline) assert.deepEqual([...panoramas], [mobile ? 'range-mobile.webp' : 'range.webp'])
     await p.evaluate(() => document.fonts.ready)
     await p.waitForTimeout(620)
     await shot('title')

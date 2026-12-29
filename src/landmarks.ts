@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { mobile } from './display'
 import { type Point, Shape, shade } from './shape'
 import {
   cableX,
@@ -421,11 +422,13 @@ function deciduous(a: Shape, m: Whistler, section: number) {
         R = h * (0.058 + rng() * 0.12) * (1 - 0.032 * k),
         dx = cos(u) * R,
         dz = sin(u) * R
+      // Consume the same random samples so the trunks stay in place.
+      if (mobile && k % 2) continue
       const v: Point = [X + dx * 0.73, Y + 0.42 * R, Z + dz * 0.73]
       a.tube([X, Y, Z], v, 0.079, 0.05, bark, 4)
       a.tube([X, Y + 0.065, Z], [v[0], v[1] + 0.058, v[2]], 0.081, 0.04, snow, 4)
       a.tube(v, [X + dx, Y + R, Z + dz], 0.046, 0.009, 0x695f5b, 4)
-      a.tube(v, [v[0] - 0.22 * dz, Y + 0.78 * R, v[2] + 0.22 * dx], 0.036, 0.009, 0x8a8076, 4)
+      if (!mobile) a.tube(v, [v[0] - 0.22 * dz, Y + 0.78 * R, v[2] + 0.22 * dx], 0.036, 0.009, 0x8a8076, 4)
     }
   }
 }

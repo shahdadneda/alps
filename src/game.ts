@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Day } from './day'
+import { contextOptions, limits } from './display'
 import { cableX, dock, floor, type Start } from './whistler'
 import { Light } from './light'
 import { step, type Control } from './skier'
@@ -35,7 +36,7 @@ export class Game extends Day {
 
   constructor(canvas: HTMLCanvasElement, range: T.Texture) {
     super()
-    this.renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false })
+    this.renderer = new T.WebGLRenderer({ canvas, ...contextOptions })
     this.renderer.info.autoReset = false
     this.light = new Light(range)
     this.snow = new Snow(this.light)
@@ -49,16 +50,17 @@ export class Game extends Day {
   resize() {
     const w = innerWidth,
       h = innerHeight
-    const scale = Math.min(devicePixelRatio, 1.72, Math.sqrt(2700000 / (w * h))) * this.quality
+    const scale =
+      Math.min(devicePixelRatio, limits.ratio, Math.sqrt(limits.pixels / (w * h))) * this.quality
     this.renderer.setSize(Math.round(w * scale), Math.round(h * scale), false)
     this.chase.resize(w, h)
   }
   private adapt(dt: number) {
     this.frames++
     if (dt > 0.021) this.slow++
-    if (this.frames >= 120) {
+    if (this.frames >= limits.frames) {
       // Ignore isolated stutters. Wait for sustained headroom before upscaling.
-      if (this.slow > 34 && this.quality > 0.7) {
+      if (this.slow > limits.slow && this.quality > 0.7) {
         this.quality = Math.max(0.68, this.quality - 0.13)
         this.resize()
       } else if (this.slow < 4 && this.quality < 1 && this.frames >= 480) {

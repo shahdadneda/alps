@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { lamplight } from './lamps'
+import { mobile } from './display'
 import { noise, random } from './maths'
 
 // Dusk on the Coast Mountains. The relief and its alpha mask share one projection.
@@ -56,14 +57,14 @@ vec3 fogged(vec3 col,vec3 wp){
 // Periodic value noise and independent grain in one texture. Mip levels
 // band-limit both cloud detail and snow crystals when moving quickly.
 function noiseTexture() {
-  const size = 512,
+  const size = mobile ? 256 : 512,
     data = new Uint8Array(size * size * 4),
     rand = random(67)
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
       const i = (y * size + x) * 4
       let v = 0
-      for (let b = 8; b <= 512; b *= 2) {
+      for (let b = 8; b <= size; b *= 2) {
         const u = x / size,
           w = y / size
         v +=
@@ -519,7 +520,7 @@ void main() {
 `
 
 export class Light {
-  private size = 2048
+  private size = mobile ? 1024 : 2048
   private target = new T.WebGLRenderTarget(this.size, this.size)
   private camera = new T.OrthographicCamera(-59, 59, 59, -59, 0.5, 280)
   private depth = new T.MeshDepthMaterial()

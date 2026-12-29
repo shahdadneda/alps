@@ -1,5 +1,6 @@
 import './game.css'
 import { TextureLoader } from 'three'
+import { contextOptions, mobile } from './display'
 import { end, mid, peak, progressAt, starts, type Start } from './whistler'
 import { skiSpeed, snowTime } from './speed'
 import { Game } from './game'
@@ -666,9 +667,9 @@ function play(game: Game) {
   requestAnimationFrame(frame)
 }
 async function init() {
-  if (!canvas.getContext('webgl2', { antialias: true, alpha: false }))
+  if (!canvas.getContext('webgl2', contextOptions))
     throw new Error('WebGL 2 is unavailable. Enable hardware acceleration or try a different browser.')
-  const range = await new TextureLoader().loadAsync('./range.webp')
+  const range = await new TextureLoader().loadAsync(mobile ? './range-mobile.webp' : './range.webp')
   play(new Game(canvas, range))
 }
 init().catch((e) => {

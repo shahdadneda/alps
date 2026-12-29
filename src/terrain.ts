@@ -139,7 +139,7 @@ export class Terrain extends T.Group {
   private jobs = new Map<number, Generator<void, T.Mesh>>()
   private forecastAt = -1e6
   private todo: number[] = []
-  constructor(m: Mountain, material: T.Material, views: readonly number[] = []) {
+  constructor(m: Mountain, material: T.Material, views: readonly number[] = [], initialS = 0) {
     super()
     this.m = m
     this.material = material
@@ -151,7 +151,7 @@ export class Terrain extends T.Group {
       }
     }
     for (const s of views) for (const key of this.layoutAt(s, true)) this.fixed.add(key)
-    this.move(0, views.length > 0)
+    this.move(initialS, views.length > 0)
   }
   private *build(strip: number, level: number): Generator<void, T.Mesh> {
     const start = strip * span
